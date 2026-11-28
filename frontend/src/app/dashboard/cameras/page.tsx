@@ -156,9 +156,9 @@ export default function CamerasPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h1 className="text-2xl font-bold">{t.pages.cameras.title}</h1>
         <div className="flex gap-2 items-center">
-          <div className="bg-gray-100 p-1 rounded-md flex gap-1">
-            <button onClick={() => setViewMode('grid')} className={`px-3 py-1 text-sm rounded ${viewMode==='grid'?'bg-white shadow':''}`}>Grid</button>
-            <button onClick={() => setViewMode('table')} className={`px-3 py-1 text-sm rounded ${viewMode==='table'?'bg-white shadow':''}`}>Table</button>
+          <div className="bg-gray-100 dark:bg-slate-800 p-1 rounded-md flex gap-1">
+            <button onClick={() => setViewMode('grid')} className={`px-3 py-1 text-sm rounded ${viewMode==='grid'?'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-300'}`}>Grid</button>
+            <button onClick={() => setViewMode('table')} className={`px-3 py-1 text-sm rounded ${viewMode==='table'?'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-300'}`}>Table</button>
           </div>
           {canManageCameras && (
             <Button onClick={() => { setEditingCamera(null); setFormData({ name: '', source: '0', is_active: false }); setSaveError(''); setShowAddModal(true); }}>
@@ -169,7 +169,7 @@ export default function CamerasPage() {
       </div>
       <div className="flex flex-col md:flex-row gap-4">
         <Input placeholder={t.pages.cameras.searchPlaceholder} value={search} onChange={e => setSearch(e.target.value)} className="max-w-xs" />
-        <select className="border rounded-md px-3 py-2 bg-white" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+        <select className="border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
           <option value="all">{t.pages.cameras.filterAll || 'All Status'}</option>
           <option value="active">{t.pages.cameras.filterRunning || 'Running'}</option>
           <option value="inactive">{t.pages.cameras.filterDisabled || 'Disabled'}</option>
@@ -184,13 +184,13 @@ export default function CamerasPage() {
         viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filtered.map(cam => (
-              <div key={cam.id} className="border rounded-lg p-4 bg-white shadow-sm flex flex-col transition-all hover:shadow-md">
+              <div key={cam.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4 bg-white dark:bg-slate-800 shadow-sm flex flex-col transition-all hover:shadow-md">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-semibold text-lg line-clamp-1">{cam.name}</h3>
+                  <h3 className="font-semibold text-lg line-clamp-1 text-slate-900 dark:text-white">{cam.name}</h3>
                   <Badge variant={cam.is_active ? 'success' : 'secondary'}>{cam.is_active ? t.pages.cameras.filterRunning : t.pages.cameras.filterDisabled}</Badge>
                 </div>
-                <div className="text-sm text-gray-500 mb-4 break-all flex-1">{cam.source}</div>
-                <div className="mt-auto pt-4 border-t flex flex-wrap gap-2">
+                <div className="text-sm text-gray-500 dark:text-slate-400 mb-4 break-all flex-1">{cam.source}</div>
+                <div className="mt-auto pt-4 border-t border-gray-200 dark:border-slate-700 flex flex-wrap gap-2">
                   {canToggleCameras && (
                     <Button role="switch" aria-checked={!!cam.is_active} aria-label={`${t.camera.power}: ${cam.name}`} aria-busy={!!toggling[cam.id]} disabled={!!toggling[cam.id]} size="sm" variant={cam.is_active ? 'secondary' : 'primary'} className="flex-1 min-w-[80px]" onClick={() => handleToggle(cam)}>
                       {cam.is_active ? "ON" : "OFF"} · {cam.is_active ? t.pages.cameras.toggleOff : t.pages.cameras.toggleOn}
@@ -207,10 +207,10 @@ export default function CamerasPage() {
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-lg shadow overflow-x-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-lg shadow overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-gray-50 border-b">
+                <tr className="bg-gray-50 dark:bg-slate-900 border-b dark:border-slate-700 text-slate-700 dark:text-slate-300">
                   <th className="p-4 font-medium">{t.pages.cameras.name || 'Name'}</th>
                   <th className="p-4 font-medium">{t.pages.cameras.source || 'Source'}</th>
                   <th className="p-4 font-medium">{t.pages.cameras.status || 'Status'}</th>
@@ -219,9 +219,9 @@ export default function CamerasPage() {
               </thead>
               <tbody>
                 {filtered.map(cam => (
-                  <tr key={cam.id} className="border-b hover:bg-gray-50">
+                  <tr key={cam.id} className="border-b dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700/50 text-slate-900 dark:text-slate-100">
                     <td className="p-4 font-medium">{cam.name}</td>
-                    <td className="p-4 text-gray-500 text-sm max-w-xs truncate" title={cam.source}>{cam.source}</td>
+                    <td className="p-4 text-gray-500 dark:text-slate-400 text-sm max-w-xs truncate" title={cam.source}>{cam.source}</td>
                     <td className="p-4">
                       <Badge variant={cam.is_active ? 'success' : 'secondary'}>{cam.is_active ? t.pages.cameras.filterRunning : t.pages.cameras.filterDisabled}</Badge>
                     </td>

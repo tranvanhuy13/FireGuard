@@ -334,7 +334,7 @@ export default function NotificationsPage() {
         <Button disabled={importing || loadingRecipients} onClick={importBrowserRecipients}>{language === 'vi' ? 'Lưu người nhận đã nhập trong trình duyệt' : 'Import my existing browser recipients'}</Button>
       </div>}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">{n.title}</h1>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{n.title}</h1>
         <p className="text-slate-500 mt-2">{n.subtitle}</p>
       </div>
 

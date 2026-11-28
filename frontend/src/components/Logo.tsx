@@ -30,7 +30,7 @@ export function Logo({
         <span
           className={cn(
             "text-xl font-bold tracking-wider",
-            isWhite ? "text-white" : "text-navy-900",
+            isWhite ? "text-white" : "text-navy-900 dark:text-white",
           )}
         >
           FIREGUARD

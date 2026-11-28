@@ -81,7 +81,7 @@ export default function UsersPage() {
     <RequireRole roles={['admin']}>
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">{t.pages?.users?.title || 'Users Management'}</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.pages?.users?.title || 'Users Management'}</h1>
         </div>
         
         {error && <div className="p-4 bg-red-50 text-red-600 rounded-lg">{error}</div>}

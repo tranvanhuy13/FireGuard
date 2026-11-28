@@ -307,7 +307,7 @@ function AuditLogContent() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">{n.title}</h1>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{n.title}</h1>
           <p className="text-slate-500 mt-2">{n.subtitle}</p>
         </div>
         <button disabled={exporting || loading} onClick={handleExport} className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-xl shadow-sm transition-colors font-medium">
@@ -320,10 +320,10 @@ function AuditLogContent() {
         <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap gap-4 items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="text" placeholder={n.search} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm" />
+            <input type="text" placeholder={n.search} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm" />
           </div>
 
-          <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+          <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
             <option value="ALL">{n.filterAction} ({n.all || 'Tất cả'})</option>
             {actionOptions.map(act => (
               <option key={act} value={act}>{translateAction(act)}</option>
@@ -331,15 +331,15 @@ function AuditLogContent() {
           </select>
 
           {isMockData && (
-            <select value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+            <select value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
               <option value="ALL">{n.filterResult} ({n.all || 'Tất cả'})</option>
               <option value="success">{n.results.success}</option>
               <option value="failed">{n.results.failed}</option>
             </select>
           )}
 
-          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 text-sm bg-white outline-none" title="Từ ngày" />
-          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 text-sm bg-white outline-none" title="Đến ngày" />
+          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Từ ngày" />
+          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Đến ngày" />
 
           {(search || filterAction !== 'ALL' || (isMockData && filterResult !== 'ALL') || dateFrom || dateTo) && (
             <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
@@ -422,7 +422,7 @@ function AuditLogContent() {
         <div className="p-4 border-t border-slate-100 flex flex-wrap justify-between items-center gap-4 bg-white">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <span>{n.rowsPerPage}:</span>
-            <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="border border-slate-200 rounded p-1 outline-none">
+            <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded p-1 outline-none">
               <option value={10}>10</option>
               <option value={25}>25</option>
               <option value={50}>50</option>
