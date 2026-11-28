@@ -193,7 +193,7 @@ export default function CamerasPage() {
                 <div className="mt-auto pt-4 border-t flex flex-wrap gap-2">
                   {canToggleCameras && (
                     <Button role="switch" aria-checked={!!cam.is_active} aria-label={`${t.camera.power}: ${cam.name}`} aria-busy={!!toggling[cam.id]} disabled={!!toggling[cam.id]} size="sm" variant={cam.is_active ? 'secondary' : 'primary'} className="flex-1 min-w-[80px]" onClick={() => handleToggle(cam)}>
-                      {cam.is_active ? "ON" : "OFF"} · {cam.is_active ? t.pages.cameras.toggleOff : t.pages.cameras.toggleOn}
+                      {cam.is_active ? t.pages.cameras.toggleOff : t.pages.cameras.toggleOn}
                     </Button>
                   )}
                   {canManageCameras && (
@@ -228,7 +228,7 @@ export default function CamerasPage() {
                     {user && (
                       <td className="p-4 flex gap-2 justify-end">
                         {canToggleCameras && <Button role="switch" aria-checked={!!cam.is_active} aria-label={`${t.camera.power}: ${cam.name}`} aria-busy={!!toggling[cam.id]} disabled={!!toggling[cam.id]} size="sm" variant={cam.is_active ? 'secondary' : 'primary'} onClick={() => handleToggle(cam)}>
-                          {cam.is_active ? "ON" : "OFF"} · {cam.is_active ? t.pages.cameras.toggleOff : t.pages.cameras.toggleOn}
+                          {cam.is_active ? t.pages.cameras.toggleOff : t.pages.cameras.toggleOn}
                         </Button>}
                         {canManageCameras && (
                           <>
