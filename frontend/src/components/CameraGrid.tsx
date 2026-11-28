@@ -515,26 +515,26 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
             {cam.is_active && !DEMO_CAMERAS_ENABLED && cam.status === "connected" && <CameraDetectionStatus state={detections[cam.id]} />}
 
             {!cam.is_active ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-[#071728] text-sky-200/50 text-xs gap-2">
+              <div className="w-full h-full flex flex-col items-center justify-center pt-8 bg-[#071728] text-sky-200/50 text-xs gap-1.5">
                 <span className="font-medium font-sans">{t.camera.cameraIsInactive}</span>
                 {canToggle && (
                   <button
                     onClick={() => handleToggleCamera(cam.id, true)}
                     disabled={!!toggling[cam.id]}
-                    className="px-3 py-1.5 bg-[#3b63ff] hover:bg-[#5678ff] text-white rounded text-[11px] font-medium transition-colors disabled:opacity-50"
+                    className="px-2.5 py-1 bg-[#3b63ff] hover:bg-[#5678ff] text-white rounded text-[11px] font-medium transition-colors disabled:opacity-50"
                   >
                     {t.camera.turnOnCamera}
                   </button>
                 )}
               </div>
             ) : cam.status === "disconnected" ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-black text-[#ff5252] text-xs gap-1">
+              <div className="w-full h-full flex flex-col items-center justify-center pt-8 bg-black text-[#ff5252] text-xs gap-0.5">
                 <span className="font-semibold tracking-wide uppercase">{t.camera.connectionLost}</span>
                 <span className="text-[10px] text-red-300/60">{t.camera.reconnecting}</span>
                 {canToggle && (
                   <button
                     onClick={() => handleToggleCamera(cam.id, true)}
-                    className="mt-1 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[11px] font-medium transition-colors"
+                    className="mt-0.5 px-2.5 py-0.5 bg-white/10 hover:bg-white/20 text-white rounded text-[11px] font-medium transition-colors"
                   >
                     Reconnect
                   </button>
