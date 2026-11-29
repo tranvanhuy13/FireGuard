@@ -89,7 +89,7 @@ const StatsChart = () => {
           >
             {t.stats.weeklyActivity}
           </h3>
-          <div className="flex items-center gap-x-2 text-[11px] shrink-0">
+          <div className="flex items-center gap-x-2 text-[11px] shrink-0 text-slate-700">
             <span className="flex items-center gap-1 shrink-0">
               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "#ef4444" }} />
               <span>{t.alerts.fireDetected}</span>
