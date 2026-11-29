@@ -97,7 +97,7 @@ export default function DashboardLayout({
       style={{ '--sidebar-width': `${sidebarOpen ? sidebarWidth : 80}px` } as React.CSSProperties}>
       <aside id="dashboard-navigation" style={{ width: sidebarOpen ? sidebarWidth : 80 }} className={`fixed inset-y-0 left-0 z-40 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 transition-transform duration-200 flex flex-col ${sidebarOpen ? '' : '-translate-x-full md:translate-x-0'}`}>
         <div className="h-16 flex items-center justify-center border-b border-gray-200 dark:border-slate-800">
-          <Logo iconOnly={!sidebarOpen} />
+          <Logo iconOnly={!sidebarOpen} variant="themed" />
           <button type="button" onClick={() => setSidebarOpen(false)} aria-label={t.dashboard.closeNavigation}
             className="md:hidden absolute right-2 top-5 rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
         </div>

@@ -13,10 +13,15 @@ export function Logo({
   iconOnly = false,
 }: {
   className?: string;
-  variant?: "default" | "white";
+  variant?: "default" | "white" | "themed";
   iconOnly?: boolean;
 }) {
-  const isWhite = variant === "white";
+  const colorClass =
+    variant === "white"
+      ? "text-white"
+      : variant === "themed"
+        ? "text-navy-900 dark:text-white"
+        : "text-navy-900";
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -30,7 +35,7 @@ export function Logo({
         <span
           className={cn(
             "text-xl font-bold tracking-wider",
-            isWhite ? "text-white" : "text-navy-900",
+            colorClass,
           )}
         >
           FIREGUARD
