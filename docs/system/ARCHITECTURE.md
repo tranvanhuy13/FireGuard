@@ -115,7 +115,7 @@ Notification Accounts/Groups belong to the authenticated account for both roles.
 
 Camera/video alerts send to each active destination belonging to the source owner. Per-recipient results let video retries skip successful deliveries, including after manual retry; editing a destination changes its delivery identity.
 
-The recipients page always uses the real API, even when other dashboard data is mocked. The Import action explicitly copies user-created browser recipients, preserving active flags and excluding seeded demo entries. It does not send messages. The Test button invokes real single-recipient delivery only on an explicit click. Configuration uses the existing backend Settings editor; mock rules do not control actual alerts.
+The recipients page always uses the real API, even when other dashboard data is mocked. The Test button invokes real single-recipient delivery only on an explicit click. Configuration uses the existing backend Settings editor; mock rules do not control actual alerts.
 
 ## Settings during a database outage
 

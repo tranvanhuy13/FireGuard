@@ -11,7 +11,6 @@ import {
   AlertCircle, ChevronDown, ChevronUp, X, Eye, EyeOff, Save
 } from 'lucide-react';
 import { authFetch } from '@/lib/api/authFetch';
-import { getMockData } from '@/lib/api/mockService';
 import SettingsModal from '@/components/SettingsModal';
 import { API_URL } from '@/config';
 
@@ -125,7 +124,6 @@ export default function NotificationsPage() {
   const [pageError, setPageError] = useState('');
   const [pageMessage, setPageMessage] = useState('');
   const [showSettings, setShowSettings] = useState(false);
-  const [importing, setImporting] = useState(false);
   const [loadingRecipients, setLoadingRecipients] = useState(true);
   const recipientFetch = useCallback(async (path: string, init: RequestInit = {}) => {
     try {
@@ -208,33 +206,6 @@ export default function NotificationsPage() {
     })();
     return () => { disposed = true; controller.abort(); };
   }, [canViewRecipients, user?.id, recipientFetch, n]);
-
-  const importBrowserRecipients = async () => {
-    if (!canAddRecipients || loadingRecipients) return;
-    setImporting(true); setPageError(''); setPageMessage('');
-    const previous = getMockData()?.notifications;
-    const seeds = new Set(['acc1', 'acc2', 'acc3', 'grp1', 'grp2']);
-    let imported = 0;
-    const known = new Set([...accounts, ...groups].map(item => item.channel + ':' + item.chatId));
-    try {
-      for (const kind of ['accounts', 'groups'] as const) {
-        for (const item of previous?.[kind] || []) {
-          if (seeds.has(item.id) || known.has(item.channel + ':' + item.chatId)) continue;
-          const response = await recipientFetch(`/notifications/${kind}`, { method: 'POST',
-            body: JSON.stringify({ channel: item.channel, friendlyName: item.friendlyName,
-                                   chatId: item.chatId, active: !!item.active }) });
-          if (!response.ok) return;
-          const saved = await response.json();
-          if (kind === 'groups') setGroups(items => [...items, saved]);
-          else setAccounts(items => [...items, saved]);
-          known.add(item.channel + ':' + item.chatId);
-          imported++;
-        }
-      }
-      setPageMessage(language === 'vi' ? `Đã lưu ${imported} người nhận vào backend (bỏ qua dữ liệu mẫu).`
-        : `Saved ${imported} browser recipients to the backend (sample entries excluded).`);
-    } finally { setImporting(false); }
-  };
 
   const testRecipient = async (item: Account, isGroup: boolean) => {
     if (!canManageRecipients) return false;
@@ -327,12 +298,6 @@ export default function NotificationsPage() {
       {loadingRecipients && <p role="status" className="mb-4 text-slate-500">{n.loadingRecipients}</p>}
       {pageError && <p role="alert" className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg">{pageError}</p>}
       {pageMessage && <p role="status" className="mb-4 p-3 bg-emerald-50 text-emerald-700 rounded-lg">{pageMessage}</p>}
-      {canAddRecipients && <div className="mb-4 p-3 bg-sky-50 text-sky-800 rounded-lg text-sm space-y-2">
-        <p>{language === 'vi' ? 'Người nhận ở đây được lưu vào backend và dùng cho cảnh báo thật. Nút bên dưới giúp nhập thêm các mục trước đây chỉ lưu trong trình duyệt.'
-          : 'Recipients here are saved to the backend and used for real alerts. Use the button below to import any other entries saved only in this browser.'}</p>
-        <p>{n.sharedRecipientsNotice}</p>
-        <Button disabled={importing || loadingRecipients} onClick={importBrowserRecipients}>{language === 'vi' ? 'Lưu người nhận đã nhập trong trình duyệt' : 'Import my existing browser recipients'}</Button>
-      </div>}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{n.title}</h1>
         <p className="text-slate-500 mt-2">{n.subtitle}</p>
