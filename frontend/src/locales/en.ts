@@ -385,6 +385,8 @@ export const en = {
     
     channel: "Channel",
     friendlyName: "Friendly Name",
+    namePlaceholderAccount: "e.g. John Doe",
+    namePlaceholderGroup: "e.g. Night-shift team",
     chatId: "Chat ID",
     save: "Save",
     cancel: "Cancel",

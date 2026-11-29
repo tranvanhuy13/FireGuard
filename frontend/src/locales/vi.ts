@@ -385,6 +385,8 @@ export const vi = {
     
     channel: "Kênh",
     friendlyName: "Tên hiển thị",
+    namePlaceholderAccount: "vd: Nguyễn Văn A",
+    namePlaceholderGroup: "vd: Nhóm trực ca 1",
     chatId: "Chat ID",
     save: "Lưu",
     cancel: "Hủy",
