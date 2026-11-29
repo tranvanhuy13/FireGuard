@@ -13,7 +13,6 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  Legend,
 } from "recharts";
 
 interface Stat {
@@ -81,20 +80,36 @@ const StatsChart = () => {
   }, [timeframe]);
 
   return (
-    <div className="w-full h-full p-4 bg-white flex flex-col">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-navy-900 text-sm font-bold">
+    <div className="@container w-full h-full">
+      <div className="w-full h-full px-3 py-2 bg-white flex flex-col">
+      <div className="flex flex-wrap @[650px]:flex-nowrap @[650px]:items-center items-start justify-between mb-1 gap-x-2 gap-y-1 min-w-0">
+        <h3
+          className="text-navy-900 text-sm font-bold truncate min-w-0 @[480px]:shrink @[650px]:shrink"
+          title={t.stats.weeklyActivity}
+        >
           {t.stats.weeklyActivity}
         </h3>
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
+        <div className="flex items-center gap-x-2 text-[11px] shrink-0 text-slate-700 @max-[480px]:hidden order-last @[650px]:order-none">
+          <span className="flex items-center gap-1 shrink-0">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "#ef4444" }} />
+            <span>{t.alerts.fireDetected}</span>
+          </span>
+          <span className="flex items-center gap-1 shrink-0">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "#f59e0b" }} />
+            <span>{t.alerts.smokeDetected}</span>
+          </span>
+        </div>
+        <div className="flex gap-1 bg-gray-100 p-0.5 rounded-lg shrink-0 min-w-0 max-w-full">
           <button
-            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${timeframe === "week" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
+            className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors truncate min-w-0 ${timeframe === "week" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
+            title={t.stats.days7}
             onClick={() => setTimeframe("week")}
           >
             {t.stats.days7}
           </button>
           <button
-            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${timeframe === "month" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
+            className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors truncate min-w-0 ${timeframe === "month" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
+            title={t.stats.days30}
             onClick={() => setTimeframe("month")}
           >
             {t.stats.days30}
@@ -130,7 +145,7 @@ const StatsChart = () => {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={data}
-              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              margin={{ top: 2, right: 8, left: -25, bottom: 0 }}
             >
               <defs>
                 <linearGradient id="colorFire" x1="0" y1="0" x2="0" y2="1">
@@ -160,11 +175,6 @@ const StatsChart = () => {
                 tickLine={false}
               />
               <Tooltip content={<CustomTooltip />} />
-              <Legend
-                verticalAlign="top"
-                height={36}
-                wrapperStyle={{ fontSize: "12px" }}
-              />
               <Area
                 type="monotone"
                 dataKey="fireCount"
@@ -187,6 +197,7 @@ const StatsChart = () => {
           </ResponsiveContainer>
         </div>
       )}
+      </div>
     </div>
   );
 };
