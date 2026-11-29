@@ -443,7 +443,7 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
             key={cam.id}
             id={`cam-container-${cam.id}`}
             onDoubleClick={() => toggleFullscreen(cam.id)}
-            className="relative bg-black border border-[#1f3251] overflow-hidden group min-h-0 min-w-0"
+            className="relative bg-black border border-[#1f3251] overflow-hidden group min-h-0 min-w-0 @container-size"
           >
             {/* Header bar (name + controls) */}
             <div className="absolute left-0 top-0 right-0 z-40 h-8 flex items-center justify-between gap-1 px-1 bg-black/60 text-white">
@@ -515,30 +515,38 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
             {cam.is_active && !DEMO_CAMERAS_ENABLED && cam.status === "connected" && <CameraDetectionStatus state={detections[cam.id]} />}
 
             {!cam.is_active ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-[#071728] text-sky-200/50 text-xs gap-2">
-                <span className="font-medium font-sans">{t.camera.cameraIsInactive}</span>
-                {canToggle && (
-                  <button
-                    onClick={() => handleToggleCamera(cam.id, true)}
-                    disabled={!!toggling[cam.id]}
-                    className="px-3 py-1.5 bg-[#3b63ff] hover:bg-[#5678ff] text-white rounded text-[11px] font-medium transition-colors disabled:opacity-50"
-                  >
-                    {t.camera.turnOnCamera}
-                  </button>
-                )}
+              <div className="relative w-full h-full bg-[#071728]">
+                <div className="absolute inset-x-0 top-8 bottom-0 hidden [@container(min-height:56px)]:flex flex-row [@container(min-height:100px)]:flex-col items-center justify-center gap-2 [@container(min-height:100px)]:gap-1.5 px-2 text-center text-sky-200/50 text-xs">
+                  <span className="font-medium font-sans">{t.camera.cameraIsInactive}</span>
+                  {canToggle && (
+                    <button
+                      onClick={() => handleToggleCamera(cam.id, true)}
+                      disabled={!!toggling[cam.id]}
+                      className="px-2 py-0.5 text-[10px] [@container(min-height:100px)]:px-2.5 [@container(min-height:100px)]:py-1 [@container(min-height:100px)]:text-[11px] bg-[#3b63ff] hover:bg-[#5678ff] text-white rounded font-medium transition-colors disabled:opacity-50"
+                    >
+                      {t.camera.turnOnCamera}
+                    </button>
+                  )}
+                </div>
               </div>
             ) : cam.status === "disconnected" ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-black text-[#ff5252] text-xs gap-1">
-                <span className="font-semibold tracking-wide uppercase">{t.camera.connectionLost}</span>
-                <span className="text-[10px] text-red-300/60">{t.camera.reconnecting}</span>
-                {canToggle && (
-                  <button
-                    onClick={() => handleToggleCamera(cam.id, true)}
-                    className="mt-1 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[11px] font-medium transition-colors"
-                  >
-                    Reconnect
-                  </button>
-                )}
+              <div className="relative w-full h-full bg-black">
+                <div className="absolute inset-x-0 top-8 bottom-0 hidden [@container(min-height:56px)]:flex flex-row [@container(min-height:100px)]:flex-col items-center justify-center gap-2 [@container(min-height:100px)]:gap-0.5 px-2 text-center text-[#ff5252] text-xs">
+                  <span className="font-semibold tracking-wide uppercase text-[10px] [@container(min-height:100px)]:text-xs">
+                    {t.camera.connectionLost}
+                  </span>
+                  <span className="hidden [@container(min-height:100px)]:inline text-[10px] text-red-300/60">
+                    {t.camera.reconnecting}
+                  </span>
+                  {canToggle && (
+                    <button
+                      onClick={() => handleToggleCamera(cam.id, true)}
+                      className="px-2 py-0.5 text-[10px] [@container(min-height:100px)]:px-2.5 [@container(min-height:100px)]:text-[11px] [@container(min-height:100px)]:mt-0.5 bg-white/10 hover:bg-white/20 text-white rounded font-medium transition-colors"
+                    >
+                      Reconnect
+                    </button>
+                  )}
+                </div>
               </div>
             ) : cam.status === "connecting" ? (
               <div className="w-full h-full flex flex-col items-center justify-center bg-black text-yellow-400 text-xs gap-2">
@@ -566,9 +574,10 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
               // Show the viewer clock only with fresh capture telemetry and usable transport.
               const live = cam.is_active && statusOf(cam) === "connected" && (hls ? isFrameFresh(lastFrame, nowMs) : !!streamToken && detections[cam.id]?.frame_fresh === true);
               const waiting = cam.is_active && cam.status === "connected" && hls && lastFrame === undefined && !streamFailed[cam.id];
+              const hideOnLowTile = !cam.is_active || cam.status === "disconnected";
               return (
                 <div
-                  className={`absolute right-2.5 bottom-2.5 z-20 text-xs px-2 py-0.5 rounded pointer-events-none ${live ? "text-white bg-black/50" : "text-red-300 bg-black/70"}`}
+                  className={`absolute right-2.5 bottom-2.5 z-20 text-xs px-2 py-0.5 rounded pointer-events-none ${hideOnLowTile ? "[@container(max-height:99px)]:hidden " : ""}${live ? "text-white bg-black/50" : "text-red-300 bg-black/70"}`}
                   title={live ? t.monitoring.viewerClock : t.monitoring.noFrames}
                 >
                   {live
