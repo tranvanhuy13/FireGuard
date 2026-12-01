@@ -610,6 +610,9 @@ export const en = {
       username: "Username",
       role: "Role",
       status: "Status",
+      statusActive: "Active",
+      statusPending: "Pending",
+      statusBlocked: "Blocked",
       lastLogin: "Last Login"
     },
     auditLog: {

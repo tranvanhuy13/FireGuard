@@ -75,6 +75,15 @@ export default function UsersPage() {
     handleUpdate(userId, { status: currentStatus === 'active' ? 'blocked' : 'active' });
   };
 
+  const getStatusLabel = (status: string) => {
+    const statusLabels: Record<string, string | undefined> = {
+      active: t.pages?.users?.statusActive,
+      pending: t.pages?.users?.statusPending,
+      blocked: t.pages?.users?.statusBlocked,
+    };
+    return statusLabels[status] ?? status;
+  };
+
   if (loading) return <RequireRole roles={['admin']}><div className="p-8 text-center">{t.pages?.common?.loading || 'Loading...'}</div></RequireRole>;
 
   return (
@@ -112,14 +121,17 @@ export default function UsersPage() {
                         disabled={u.username === currentUser?.username}
                         className="border rounded p-1 text-sm bg-white text-gray-700 disabled:opacity-50 disabled:bg-gray-100"
                       >
-                        <option value="user">User</option>
+                        <option value="user">{t.dashboard?.roleUser || 'User'}</option>
 
-                        <option value="admin">Admin</option>
+                        <option value="admin">{t.dashboard?.roleAdmin || 'Admin'}</option>
                       </select>
                     </td>
                     <td className="p-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${u.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                        {u.status}
+                      <span
+                        data-status={u.status}
+                        className={`px-2 py-1 rounded-full text-xs font-medium ${u.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+                      >
+                        {getStatusLabel(u.status)}
                       </span>
                     </td>
                     <td className="p-4 text-right">

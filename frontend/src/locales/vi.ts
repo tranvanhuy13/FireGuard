@@ -610,6 +610,9 @@ export const vi = {
       username: "Tên đăng nhập",
       role: "Vai trò",
       status: "Trạng thái",
+      statusActive: "Đang hoạt động",
+      statusPending: "Chờ kích hoạt",
+      statusBlocked: "Bị khóa",
       lastLogin: "Đăng nhập lần cuối"
     },
     auditLog: {
