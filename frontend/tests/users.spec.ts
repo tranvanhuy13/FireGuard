@@ -37,7 +37,7 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
 
   test('USR_03: Nút chuyển đổi trạng thái Hoạt động / Khóa tài khoản (Active/Blocked) và bảo vệ dòng tài khoản (You)', async ({ page }) => {
     await page.goto('/dashboard/users');
-    const statusBadges = page.locator('table span:has-text("active"), table span:has-text("blocked")');
+    const statusBadges = page.locator('table [data-status="active"], table [data-status="blocked"]');
     await expect(statusBadges.first()).toBeVisible();
 
     // Dòng của chính Admin đang đăng nhập có nhãn (You) và bị khóa không cho tự hạ quyền hoặc tự khóa chính mình
@@ -95,7 +95,7 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
 
     // 2. Khóa tài khoản (active -> blocked)
     await memberRow.locator('button').click();
-    await expect(memberRow.locator('span').filter({ hasText: 'blocked' })).toBeVisible();
+    await expect(memberRow.locator('[data-status="blocked"]')).toBeVisible();
 
     // 3. Khi API trả về 409 Conflict -> hiển thị thông báo lỗi trên giao diện
     failWith409 = true;

@@ -7,17 +7,34 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
 
   const headers = basicAuth(REAL_USER.username, REAL_USER.password);
 
-  test('CAM_01: Lấy danh sách camera (GET /cameras) trả về mảng danh sách hợp lệ', async ({ request }) => {
-    const res = await request.get('/cameras', { headers });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    expect(Array.isArray(data.cameras)).toBe(true);
-    if (data.cameras.length > 0) {
-      const firstCam = data.cameras[0];
-      expect(firstCam).toHaveProperty('id');
-      expect(firstCam).toHaveProperty('name');
-      expect(firstCam).toHaveProperty('status');
-      expect(firstCam).toHaveProperty('is_active');
+  test('CAM_01: Lấy danh sách camera (GET /cameras) trả về mảng danh sách hợp lệ với đủ schema', async ({ request }) => {
+    const seedRes = await request.post('/cameras', {
+      headers,
+      data: {
+        source: 'http://192.168.1.101/mjpeg',
+        name: 'Camera Schema Fixture',
+        is_active: false,
+      },
+    });
+    expect(seedRes.status()).toBe(200);
+    const camId = (await seedRes.json()).id;
+    expect(camId).toBeDefined();
+
+    try {
+      const res = await request.get('/cameras', { headers });
+      expect(res.status()).toBe(200);
+      const data = await res.json();
+      expect(Array.isArray(data.cameras)).toBe(true);
+      expect(data.cameras.length).toBeGreaterThan(0);
+
+      const seededCam = data.cameras.find((c: { id: number }) => c.id === camId);
+      expect(seededCam).toBeDefined();
+      expect(seededCam).toHaveProperty('id', camId);
+      expect(seededCam).toHaveProperty('name', 'Camera Schema Fixture');
+      expect(seededCam).toHaveProperty('status');
+      expect(seededCam).toHaveProperty('is_active');
+    } finally {
+      await request.delete(`/cameras/${camId}`, { headers });
     }
   });
 

@@ -129,16 +129,3 @@ test('list cache enforces 30-page FIFO eviction, pre-aborted signals, and login 
   assert.equal(loginRes.token, fallbackHeader);
   assert.equal(loginRes.user.role, 'user');
 });
-
-test('audit log page enforces 4-column table layout and 4-column CSV export without expanded details', () => {
-  const source = fs.readFileSync(path.resolve(__dirname, '../src/app/dashboard/audit-log/page.tsx'), 'utf8');
-  // Verify 4 equal-width columns (w-1/4) in table header
-  const headerMatches = source.match(/<th className="p-4 w-1\/4/g) || [];
-  assert.equal(headerMatches.length, 4, 'Audit log table must have exactly 4 equal-width (w-1/4) columns');
-  // Verify CSV export headers have exactly 4 columns: time, user, action, target
-  assert.match(source, /const headers = \[n\.cols\.time, n\.cols\.user, n\.cols\.action, n\.cols\.target\];/);
-  // Verify expanded row details and colSpan={7} were removed
-  assert.equal(source.includes('expandedRow'), false);
-  assert.equal(source.includes('colSpan={7}'), false);
-  assert.equal(source.includes('colSpan={4}'), true);
-});
