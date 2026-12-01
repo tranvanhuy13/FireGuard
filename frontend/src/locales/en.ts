@@ -703,7 +703,11 @@ export const en = {
         "notification.recipient.delete": "Delete Notification Recipient",
         "notification.recipient.test": "Test Notification Recipient",
         "user.update": "Update User",
-        "user.role_change": "Change User Role"
+        "user.role_change": "Change User Role",
+        "user.password_change": "Change Password",
+        "app.notifications.service.recipient.save": "Save Notification Recipient",
+        "app.notifications.service.recipient.delete": "Delete Notification Recipient",
+        "app.notifications.service.recipient.test": "Test Notification Recipient"
       },
       
       results: {

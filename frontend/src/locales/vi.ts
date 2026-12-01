@@ -703,7 +703,11 @@ export const vi = {
         "notification.recipient.delete": "Xóa người nhận thông báo",
         "notification.recipient.test": "Thử người nhận thông báo",
         "user.update": "Cập nhật người dùng",
-        "user.role_change": "Đổi vai trò người dùng"
+        "user.role_change": "Đổi vai trò người dùng",
+        "user.password_change": "Đổi mật khẩu",
+        "app.notifications.service.recipient.save": "Lưu người nhận thông báo",
+        "app.notifications.service.recipient.delete": "Xóa người nhận thông báo",
+        "app.notifications.service.recipient.test": "Thử người nhận thông báo"
       },
       
       results: {
