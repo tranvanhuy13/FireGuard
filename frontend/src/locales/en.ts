@@ -418,6 +418,7 @@ export const en = {
     chatIdPattern: "Invalid Chat ID.",
     
     tabSystemConfig: "System Configuration",
+    systemConfigHint: "Bot tokens and enabled flags are set with the \"Open bot settings\" button below, or by environment variables on the server (environment variables take priority). Manage recipients in the \"Recipient Accounts\" and \"Notification Groups\" tabs.",
     systemConfigTitle: "System Configuration",
     systemConfigDesc: "Configure tokens and webhooks (Admin only).",
     telegramToken: "Telegram Token",

@@ -368,8 +368,7 @@ export default function NotificationsPage() {
             )}
 
             {activeTab === 'config' && canManageSystem && <div className="space-y-4">
-              <p>{language === 'vi' ? 'Token và trạng thái bot được đọc từ cấu hình backend. Bạn có thể giữ token trong .env và quản lý chat ID tại Accounts/Groups.'
-                : 'Bot credentials and enabled flags come from the backend. Keep tokens in .env and manage chat IDs under Accounts/Groups.'}</p>
+              <p className="text-slate-700">{n.systemConfigHint}</p>
               <Button onClick={() => setShowSettings(true)}>{language === 'vi' ? 'Mở cấu hình bot' : 'Open bot settings'}</Button>
             </div>}
             </>
