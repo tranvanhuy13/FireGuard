@@ -418,6 +418,7 @@ export const vi = {
     chatIdPattern: "Chat ID không hợp lệ.",
     
     tabSystemConfig: "Cấu hình hệ thống",
+    systemConfigHint: "Token và trạng thái bot được cấu hình bằng nút «Mở cấu hình bot» bên dưới, hoặc bằng biến môi trường trên máy chủ (biến môi trường được ưu tiên). Quản lý người nhận ở tab «Tài khoản nhận tin» và «Nhóm nhận tin».",
     systemConfigTitle: "Cấu hình hệ thống",
     systemConfigDesc: "Cấu hình token và webhook (Chỉ dành cho Quản trị viên).",
     telegramToken: "Telegram Token",
