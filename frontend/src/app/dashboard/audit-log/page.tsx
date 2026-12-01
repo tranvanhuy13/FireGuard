@@ -158,6 +158,10 @@ function AuditLogContent() {
     if (!tgt || tgt === '-') return '-';
     if (tgt === 'system') return n.system;
     const isVi = n.system === 'Hệ thống';
+    if (tgt.startsWith('user:')) return `${isVi ? 'Người dùng' : 'User'}: ${tgt.slice(5)}`;
+    if (/^alert:\d+$/.test(tgt)) return `${isVi ? 'Cảnh báo' : 'Alert'} #${tgt.slice(6)}`;
+    if (/^camera:\d+$/.test(tgt)) return `Camera #${tgt.slice(7)}`;
+    if (/^[a-f\d]{32}$/i.test(tgt)) return `${isVi ? 'Người nhận' : 'Recipient'} (…${tgt.slice(-4)})`;
     if (isVi) {
       return tgt
         .replace('Alert', 'Cảnh báo')
@@ -410,7 +414,7 @@ function AuditLogContent() {
                       </div>
                     </td>
                     <td className="p-4 text-sm font-medium text-sky-700 break-words">{translateAction(log.action)}</td>
-                    <td className="p-4 text-sm text-slate-600 break-words">{translateTarget(log.target)}</td>
+                    <td className="p-4 text-sm text-slate-600 break-words" title={log.target}>{translateTarget(log.target)}</td>
                   </tr>
                 ))
               )}
