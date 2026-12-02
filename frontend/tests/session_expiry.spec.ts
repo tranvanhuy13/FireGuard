@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -6,19 +6,216 @@ const CORS = {
   'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
-test.describe('Session Expiry (HTTP 401) & /auth/callback Redirects', () => {
+const ACTIVE_USER = {
+  id: 1,
+  username: 'active_user',
+  email: 'active@gmail.com',
+  role: 'user',
+  is_active: true,
+};
+
+async function seedSessionOnce(page: Page, guardKey: string, token: string, profile = ACTIVE_USER) {
+  await page.addInitScript(
+    ({ key, authToken, user }) => {
+      localStorage.removeItem('force_mock');
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        sessionStorage.setItem('auth_header', authToken);
+        sessionStorage.setItem('user_profile', JSON.stringify(user));
+      }
+    },
+    { key: guardKey, authToken: token, user: profile },
+  );
+}
+
+async function assertSessionClearedAndRedirected(page: Page, expectedRedirectPath?: string) {
+  await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
+  if (expectedRedirectPath) {
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe(expectedRedirectPath);
+  }
+  const stored = await page.evaluate(() => ({
+    authHeader: sessionStorage.getItem('auth_header'),
+    userProfile: sessionStorage.getItem('user_profile'),
+  }));
+  expect(stored.authHeader).toBeNull();
+  expect(stored.userProfile).toBeNull();
+}
+
+test.describe('Mid-session HTTP 401 Expiry (after page render)', () => {
+  test('clears session and redirects to /login when polling returns 401 on /dashboard', async ({ page }) => {
+    let expireApi = false;
+    await seedSessionOnce(page, 'seeded_active_dashboard_once', 'Bearer active-session-token');
+
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS });
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/users/me') return route.fulfill({ status: 200, headers: CORS, json: ACTIVE_USER });
+      if (pathname === '/auth/stream-token') {
+        return route.fulfill({ status: 200, headers: CORS, json: { token: 'valid-stream-token', expires_in: 3600 } });
+      }
+      if (expireApi && (pathname === '/cameras' || pathname === '/alerts')) {
+        return route.fulfill({ status: 401, headers: CORS, json: { detail: 'Session expired' } });
+      }
+      if (pathname === '/cameras') {
+        return route.fulfill({
+          status: 200,
+          headers: CORS,
+          json: { cameras: [{ id: 1, name: 'Dashboard Cam 1', source: '0', is_active: false, status: 'disconnected' }] },
+        });
+      }
+      if (pathname === '/alerts') {
+        return route.fulfill({
+          status: 200,
+          headers: CORS,
+          json: {
+            alerts: [
+              {
+                id: 10,
+                timestamp: '2026-11-09T12:00:00Z',
+                type: 'fire',
+                confidence: 0.92,
+                status: 'new',
+                camera_name: 'Dashboard Cam 1',
+              },
+            ],
+          },
+        });
+      }
+      if (pathname === '/stats') return route.fulfill({ status: 200, headers: CORS, json: { stats: [] } });
+      return route.fulfill({ status: 200, headers: CORS, json: {} });
+    });
+    await page.routeWebSocket('**/ws/**', () => {});
+
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText('Dashboard Cam 1').first()).toBeVisible({ timeout: 10000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('auth_header'))).toBe('Bearer active-session-token');
+
+    const expiredResponsePromise = page.waitForResponse(
+      res => ['/cameras', '/alerts'].includes(new URL(res.url()).pathname) && res.status() === 401,
+      { timeout: 10000 },
+    );
+    expireApi = true;
+
+    const expiredResponse = await expiredResponsePromise;
+    expect(expiredResponse.status()).toBe(401);
+    await assertSessionClearedAndRedirected(page, '/dashboard');
+  });
+
+  test('clears session and redirects to /login when action returns 401 on /dashboard/cameras', async ({ page }) => {
+    let expireApi = false;
+    await seedSessionOnce(page, 'seeded_active_cameras_once', 'Bearer active-session-token');
+    page.on('dialog', dialog => dialog.dismiss());
+
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS });
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/users/me') return route.fulfill({ status: 200, headers: CORS, json: ACTIVE_USER });
+      if (pathname === '/auth/stream-token') {
+        return route.fulfill({ status: 200, headers: CORS, json: { token: 'valid-stream-token', expires_in: 3600 } });
+      }
+      if (expireApi && (pathname === '/cameras' || pathname === '/cameras/1/toggle')) {
+        return route.fulfill({ status: 401, headers: CORS, json: { detail: 'Session expired' } });
+      }
+      if (pathname === '/cameras') {
+        return route.fulfill({
+          status: 200,
+          headers: CORS,
+          json: { cameras: [{ id: 1, name: 'Garage Cam', source: '0', is_active: false, status: 'disconnected' }] },
+        });
+      }
+      return route.fulfill({ status: 200, headers: CORS, json: {} });
+    });
+    await page.routeWebSocket('**/ws/**', () => {});
+
+    await page.goto('/dashboard/cameras');
+    await expect(page).toHaveURL(/\/dashboard\/cameras$/);
+    await expect(page.getByText('Garage Cam', { exact: true })).toBeVisible({ timeout: 10000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('auth_header'))).toBe('Bearer active-session-token');
+
+    const toggle401Promise = page.waitForResponse(
+      res =>
+        res.request().method() === 'POST' &&
+        new URL(res.url()).pathname === '/cameras/1/toggle' &&
+        res.status() === 401,
+    );
+    expireApi = true;
+    await page.getByRole('switch', { name: /Garage Cam/ }).click();
+
+    const toggleResponse = await toggle401Promise;
+    expect(toggleResponse.status()).toBe(401);
+    await assertSessionClearedAndRedirected(page, '/dashboard/cameras');
+  });
+
+  test('clears session and redirects to /login when filter request returns 401 on /dashboard/history', async ({ page }) => {
+    let expireApi = false;
+    await seedSessionOnce(page, 'seeded_active_history_once', 'Bearer active-session-token');
+
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS });
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/users/me') return route.fulfill({ status: 200, headers: CORS, json: ACTIVE_USER });
+      if (pathname === '/auth/stream-token') {
+        return route.fulfill({ status: 200, headers: CORS, json: { token: 'valid-stream-token', expires_in: 3600 } });
+      }
+      if (expireApi && pathname === '/history') {
+        return route.fulfill({ status: 401, headers: CORS, json: { detail: 'Session expired' } });
+      }
+      if (pathname === '/history') {
+        return route.fulfill({
+          status: 200,
+          headers: CORS,
+          json: {
+            events: [
+              {
+                id: 1,
+                camera_id: 1,
+                camera_name: 'Lobby Cam',
+                type: 'fire',
+                confidence: 0.94,
+                timestamp: '2026-11-09T12:00:00Z',
+                status: 'new',
+                snapshot_path: null,
+              },
+            ],
+            total: 1,
+            max_id: 1,
+          },
+        });
+      }
+      return route.fulfill({ status: 200, headers: CORS, json: {} });
+    });
+    await page.routeWebSocket('**/ws/**', () => {});
+
+    await page.goto('/dashboard/history');
+    await expect(page).toHaveURL(/\/dashboard\/history$/);
+    await expect(page.getByText('Lobby Cam', { exact: true })).toBeVisible({ timeout: 10000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('auth_header'))).toBe('Bearer active-session-token');
+
+    const history401Promise = page.waitForResponse(
+      res =>
+        res.request().method() === 'GET' &&
+        new URL(res.url()).pathname === '/history' &&
+        res.status() === 401,
+    );
+    expireApi = true;
+    await page.locator('select').first().selectOption('fire');
+
+    const historyResponse = await history401Promise;
+    expect(historyResponse.status()).toBe(401);
+    await assertSessionClearedAndRedirected(page, '/dashboard/history');
+  });
+});
+
+test.describe('Initial-load HTTP 401 Expiry & /auth/callback Redirects', () => {
   for (const routePath of ['/dashboard', '/dashboard/cameras', '/dashboard/history']) {
-    test(`clears session and redirects to /login when backend returns 401 on ${routePath}`, async ({ page }) => {
-      await page.addInitScript(() => {
-        localStorage.removeItem('force_mock');
-        if (!sessionStorage.getItem('seeded_expired_session_once')) {
-          sessionStorage.setItem('seeded_expired_session_once', '1');
-          sessionStorage.setItem('auth_header', 'Bearer expired-session-token');
-          sessionStorage.setItem(
-            'user_profile',
-            JSON.stringify({ id: 1, username: 'expired_user', email: 'exp@gmail.com', role: 'user', is_active: true }),
-          );
-        }
+    test(`clears expired session and redirects to /login on initial load of ${routePath}`, async ({ page }) => {
+      await seedSessionOnce(page, 'seeded_expired_session_once', 'Bearer expired-session-token', {
+        id: 1,
+        username: 'expired_user',
+        email: 'exp@gmail.com',
+        role: 'user',
+        is_active: true,
       });
 
       await page.route(/.*(18080|:8000)\/.*/, async route => {
@@ -33,15 +230,17 @@ test.describe('Session Expiry (HTTP 401) & /auth/callback Redirects', () => {
       });
       await page.routeWebSocket('**/ws/**', () => {});
 
-      await page.goto(routePath);
-      await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
+      const me401Promise = page.waitForResponse(
+        res =>
+          res.request().method() === 'GET' &&
+          new URL(res.url()).pathname === '/users/me' &&
+          res.status() === 401,
+      );
 
-      const stored = await page.evaluate(() => ({
-        authHeader: sessionStorage.getItem('auth_header'),
-        userProfile: sessionStorage.getItem('user_profile'),
-      }));
-      expect(stored.authHeader).toBeNull();
-      expect(stored.userProfile).toBeNull();
+      await page.goto(routePath);
+      const meResponse = await me401Promise;
+      expect(meResponse.status()).toBe(401);
+      await assertSessionClearedAndRedirected(page, routePath);
     });
   }
 
