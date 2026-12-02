@@ -328,7 +328,7 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
       <div className="flex flex-wrap justify-between items-center gap-2 mb-4 px-2">
         <div>
           <h2 className="text-white font-bold text-lg">
-            {DEMO_CAMERAS_ENABLED ? "CCTV MONITORING (DEMO)" : `${t.camera.activeCameras} (${activeCount}/${cameras.length} running)`}
+            {DEMO_CAMERAS_ENABLED ? "CCTV MONITORING (DEMO)" : `${t.camera.activeCameras} (${activeCount}/${cameras.length} ${t.kpi.running})`}
           </h2>
           {!DEMO_CAMERAS_ENABLED && <span className="text-xs text-sky-200/70">{t.camera.supportsBadConditions}</span>}
         </div>
