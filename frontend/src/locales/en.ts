@@ -285,6 +285,15 @@ export const en = {
     statusNew: "New",
     statusConfirmed: "Confirmed",
     statusFalseAlarm: "False Alarm",
+    noImageAvailable: "No Image Available",
+    alertDetails: "Alert Details",
+    unassigned: "Unassigned",
+    notes: "Notes",
+    noteConfirmed: "Incident verified. Immediate action required.",
+    noteFalseAlarm: "Verified as false alarm. No action needed.",
+    notePending: "Pending review.",
+    confirmAlert: "Confirm Alert",
+    markFalseAlarm: "Mark False Alarm",
   },
   stats: {
     weeklyActivity: "Activity over last 7/30 days",
@@ -355,6 +364,8 @@ export const en = {
     noEvents: "No events found.",
     selectedRecord: "Selected Record",
     clickToView: "Click on an event to view.",
+    showingRange: "Showing {from} to {to} of {total}",
+    previewAlt: "Preview",
   },
     notifications: {
     requestUnauthorized: "Please sign in again to access notification recipients.",
@@ -614,7 +625,9 @@ export const en = {
       statusActive: "Active",
       statusPending: "Pending",
       statusBlocked: "Blocked",
-      lastLogin: "Last Login"
+      lastLogin: "Last Login",
+      youBadge: "(You)",
+      updateFailed: "Update failed"
     },
     auditLog: {
       title: "Audit Log",
@@ -644,7 +657,10 @@ export const en = {
       empty: "No data available",
       forbidden: "Forbidden: You do not have access to this page.",
       saveSuccess: "Saved successfully",
-      cancel: "Cancel"
+      cancel: "Cancel",
+      searchPlaceholder: "Search...",
+      prev: "Prev",
+      next: "Next"
 
     }
   },

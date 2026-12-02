@@ -285,6 +285,15 @@ export const vi = {
     statusNew: "Mới",
     statusConfirmed: "Đã xác nhận",
     statusFalseAlarm: "Báo động giả",
+    noImageAvailable: "Không có hình ảnh",
+    alertDetails: "Chi tiết cảnh báo",
+    unassigned: "Chưa phân công",
+    notes: "Ghi chú",
+    noteConfirmed: "Sự cố đã được xác minh. Cần xử lý ngay.",
+    noteFalseAlarm: "Đã xác minh là báo động giả. Không cần xử lý.",
+    notePending: "Đang chờ xem xét.",
+    confirmAlert: "Xác nhận cảnh báo",
+    markFalseAlarm: "Đánh dấu báo động giả",
   },
   stats: {
     weeklyActivity: "Hoạt động trong 7/30 ngày qua",
@@ -355,6 +364,8 @@ export const vi = {
     noEvents: "Không tìm thấy sự kiện nào.",
     selectedRecord: "Bản ghi đã chọn",
     clickToView: "Nhấp vào một sự kiện để xem.",
+    showingRange: "Hiển thị {from} đến {to} trong tổng {total}",
+    previewAlt: "Xem trước",
   },
   notifications: {
     requestUnauthorized: "Vui lòng đăng nhập lại để truy cập người nhận thông báo.",
@@ -614,7 +625,9 @@ export const vi = {
       statusActive: "Đang hoạt động",
       statusPending: "Chờ kích hoạt",
       statusBlocked: "Bị khóa",
-      lastLogin: "Đăng nhập lần cuối"
+      lastLogin: "Đăng nhập lần cuối",
+      youBadge: "(Bạn)",
+      updateFailed: "Cập nhật thất bại"
     },
     auditLog: {
       title: "Nhật ký hệ thống",
@@ -644,7 +657,10 @@ export const vi = {
       empty: "Không có dữ liệu",
       forbidden: "Bị cấm: Bạn không có quyền truy cập trang này.",
       saveSuccess: "Lưu thành công",
-      cancel: "Hủy"
+      cancel: "Hủy",
+      searchPlaceholder: "Tìm kiếm...",
+      prev: "Trước",
+      next: "Sau"
 
     }
   },
