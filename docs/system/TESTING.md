@@ -1,5 +1,8 @@
 # Testing and verification
 
+For corrected expectations and skip criteria for report BUG-021–024, see
+[test report decisions](../TEST_REPORT_021_024.md).
+
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
 ## Focused backend checks
