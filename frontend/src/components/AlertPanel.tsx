@@ -139,9 +139,9 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
             
             <div className="bg-gray-100 flex items-center justify-center relative w-full h-64">
               {selectedAlert.snapshot ? (
-                <EvidenceImage snapshot={selectedAlert.snapshot} alt="Event Snapshot" className="w-full h-full object-cover" />
+                <EvidenceImage snapshot={selectedAlert.snapshot} alt={t.common.snapshotView} className="w-full h-full object-cover" />
               ) : (
-                <div className="text-gray-400">No Image Available</div>
+                <div className="text-gray-400">{t.alerts.noImageAvailable}</div>
               )}
               
               <div className="absolute top-4 left-4">
@@ -152,28 +152,33 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
             </div>
             
             <div className="p-6 bg-white">
-              <h3 className="text-xl font-bold text-navy-900 mb-4">Alert Details</h3>
+              <h3 className="text-xl font-bold text-navy-900 mb-4">{t.alerts.alertDetails}</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Time</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.alerts.time}</span>
                   <span className="font-medium text-gray-900">{new Date(selectedAlert.timestamp).toLocaleString()}</span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Camera</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.camera}</span>
                   <span className="font-medium text-gray-900">{selectedAlert.source_kind === "video" ? `${t.alerts.videoSource}: ${selectedAlert.video_name} (${(selectedAlert.video_time ?? 0).toFixed(1)}s)` : selectedAlert.camera_name || t.review.unknownCamera}</span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Status</span>
-                  <span className="font-medium text-gray-900 capitalize">{getAlertStatus(selectedAlert)}</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.status}</span>
+                  <span className="font-medium text-gray-900">
+                    {(() => {
+                      const status = getAlertStatus(selectedAlert);
+                      return status === 'confirmed' ? t.alerts.statusConfirmed : status === 'new' ? t.alerts.statusNew : status === 'false_alarm' ? t.alerts.statusFalseAlarm : status;
+                    })()}
+                  </span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Handler</span>
-                  <span className="font-medium text-gray-900">{getAlertStatus(selectedAlert) !== 'new' ? user?.fullName : 'Unassigned'}</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.handler}</span>
+                  <span className="font-medium text-gray-900">{getAlertStatus(selectedAlert) !== 'new' ? user?.fullName : t.alerts.unassigned}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Notes</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.alerts.notes}</span>
                   <p className="text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100 min-h-[60px]">
-                    {getAlertStatus(selectedAlert) === 'confirmed' ? "Incident verified. Immediate action required." : getAlertStatus(selectedAlert) === 'false_alarm' ? "Verified as false alarm. No action needed." : "Pending review."}
+                    {getAlertStatus(selectedAlert) === 'confirmed' ? t.alerts.noteConfirmed : getAlertStatus(selectedAlert) === 'false_alarm' ? t.alerts.noteFalseAlarm : t.alerts.notePending}
                   </p>
                 </div>
               </div>
@@ -184,13 +189,13 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                     onClick={() => updateStatus(selectedAlert, 'confirmed')}
                     className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-medium transition-colors"
                   >
-                    Confirm Alert
+                    {t.alerts.confirmAlert}
                   </button>
                   <button 
                     onClick={() => updateStatus(selectedAlert, 'false_alarm')}
                     className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 rounded-lg font-medium transition-colors"
                   >
-                    Mark False Alarm
+                    {t.alerts.markFalseAlarm}
                   </button>
                 </div>
               )}
@@ -332,13 +337,13 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                         onClick={(e) => updateStatus(alert, 'confirmed', e)}
                         className="text-[10px] px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium transition-colors"
                       >
-                        Confirm
+                        {t.pages.history.confirm}
                       </button>
                       <button 
                         onClick={(e) => updateStatus(alert, 'false_alarm', e)}
                         className="text-[10px] px-2 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium transition-colors"
                       >
-                        False Alarm
+                        {t.alerts.statusFalseAlarm}
                       </button>
                     </div>
                   )}
