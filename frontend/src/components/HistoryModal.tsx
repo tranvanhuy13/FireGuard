@@ -68,9 +68,9 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
               onChange={e => { setFilterType(e.target.value); setCurrentPage(1); }}
               className="text-sm bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 rounded-md px-3 py-1.5 outline-none focus:border-sky-500"
             >
-              <option value="all" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">All Types</option>
-              <option value="fire" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">Fire</option>
-              <option value="smoke" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">Smoke</option>
+              <option value="all" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.allTypes}</option>
+              <option value="fire" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.notifications.fire}</option>
+              <option value="smoke" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.notifications.smoke}</option>
             </select>
           </div>
           <button 
@@ -114,7 +114,7 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
                                ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400' 
                                : 'bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-400'
                            }`}>
-                             {event.type.toUpperCase()}
+                             {(event.type === 'fire' ? t.notifications.fire : event.type === 'smoke' ? t.notifications.smoke : event.type).toUpperCase()}
                            </span>
                          </td>
                          <td className="px-4 py-3 font-medium text-gray-700 dark:text-slate-200">
@@ -138,7 +138,10 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
              {totalPages > 1 && (
                <div className="flex items-center justify-between mt-4 px-2">
                  <span className="text-xs text-gray-500 dark:text-slate-400">
-                   Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredEvents.length)} of {filteredEvents.length}
+                   {t.history.showingRange
+                     .replace('{from}', String((currentPage - 1) * itemsPerPage + 1))
+                     .replace('{to}', String(Math.min(currentPage * itemsPerPage, filteredEvents.length)))
+                     .replace('{total}', String(filteredEvents.length))}
                  </span>
                  <div className="flex gap-1">
                    <button 
@@ -146,14 +149,14 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
                      onClick={() => setCurrentPage(p => p - 1)}
                      className="px-2 py-1 border border-gray-200 dark:border-slate-700 rounded text-xs disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200"
                    >
-                     Prev
+                     {t.pages.common.prev}
                    </button>
                    <button 
                      disabled={currentPage === totalPages}
                      onClick={() => setCurrentPage(p => p + 1)}
                      className="px-2 py-1 border border-gray-200 dark:border-slate-700 rounded text-xs disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200"
                    >
-                     Next
+                     {t.pages.common.next}
                    </button>
                  </div>
                </div>
@@ -167,7 +170,7 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
                   <div className="rounded-lg overflow-hidden border border-gray-200 dark:border-slate-700 shadow-sm bg-gray-50 dark:bg-slate-800">
                     <EvidenceImage
                       snapshot={selectedSnapshot}
-                      alt="Preview" 
+                      alt={t.history.previewAlt} 
                       className="w-full h-auto object-cover"
                     />
                   </div>
