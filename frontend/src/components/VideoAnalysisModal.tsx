@@ -29,7 +29,7 @@ const button = "px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 disabled:opac
 
 export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { streamToken, refreshStreamToken } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [notificationWatch, setNotificationWatch] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [sampleFps, setSampleFps] = useState("10");
@@ -45,8 +45,25 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
   const mountedRef = useRef(true);
   const generationRef = useRef(0);
   const frameReceivedRef = useRef(0);
+  const playbackErrorsRef = useRef({
+    invalidPlaybackUpdate: t.videoAnalysis.invalidPlaybackUpdate,
+    playbackUnavailable: t.videoAnalysis.playbackUnavailable,
+    playbackDisconnected: t.videoAnalysis.playbackDisconnected,
+  });
   const [waitingForFrame, setWaitingForFrame] = useState(false);
   const active = !!job && !terminal(job.status);
+
+  useEffect(() => {
+    playbackErrorsRef.current = {
+      invalidPlaybackUpdate: t.videoAnalysis.invalidPlaybackUpdate,
+      playbackUnavailable: t.videoAnalysis.playbackUnavailable,
+      playbackDisconnected: t.videoAnalysis.playbackDisconnected,
+    };
+  }, [
+    t.videoAnalysis.invalidPlaybackUpdate,
+    t.videoAnalysis.playbackUnavailable,
+    t.videoAnalysis.playbackDisconnected,
+  ]);
 
   const watch = useCallback((id: string) => {
     generationRef.current += 1;
@@ -101,18 +118,18 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
           if (next.frame) frameReceivedRef.current = Date.now();
           jobRef.current = merged;
           setJob(merged);
-        } catch { setError("Invalid playback update received."); }
+        } catch { setError(playbackErrorsRef.current.invalidPlaybackUpdate); }
       };
       socket.onclose = (event) => {
         if (disposed || generation !== generationRef.current) return;
         setConnected(false);
         if (event.code === 1008) {
           if (event.reason === "Authentication required") void refreshStreamToken();
-          setError("Playback unavailable. Check your session or upload the video again.");
+          setError(playbackErrorsRef.current.playbackUnavailable);
           return;
         }
         if (!terminal(jobRef.current?.status) || (jobRef.current?.notification_pending ?? 0) > 0) {
-          setError("Playback disconnected. Reconnecting...");
+          setError(playbackErrorsRef.current.playbackDisconnected);
           retry = setTimeout(connect, 1500);
         }
       };
@@ -157,12 +174,12 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
       setUploadPct(null);
       try {
         const data = JSON.parse(xhr.responseText);
-        if (xhr.status < 200 || xhr.status >= 300) throw new Error(data.detail ?? "Upload failed");
+        if (xhr.status < 200 || xhr.status >= 300) throw new Error(data.detail ?? t.videoAnalysis.uploadFailed);
         frameReceivedRef.current = Date.now();
         watch(data.job_id);
-      } catch (cause) { setError(cause instanceof Error ? cause.message : "Upload failed"); }
+      } catch (cause) { setError(cause instanceof Error ? cause.message : t.videoAnalysis.uploadFailed); }
     };
-    xhr.onerror = () => { xhrRef.current = null; setUploadPct(null); setError("Could not reach the server."); };
+    xhr.onerror = () => { xhrRef.current = null; setUploadPct(null); setError(t.videoAnalysis.serverUnreachable); };
     xhr.onabort = () => { xhrRef.current = null; if (mountedRef.current) setUploadPct(null); };
     xhr.send(form);
   };
@@ -177,10 +194,10 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
         ...(action !== "cancel" ? { body: JSON.stringify({ action }) } : {}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail ?? "Playback command failed");
+      if (!response.ok) throw new Error(data.detail ?? t.videoAnalysis.playbackCommandFailed);
       if (!mountedRef.current || generation !== generationRef.current) return;
       if (action === "restart") watch(data.job_id);
-    } catch (cause) { if (mountedRef.current) setError(cause instanceof Error ? cause.message : "Playback command failed"); }
+    } catch (cause) { if (mountedRef.current) setError(cause instanceof Error ? cause.message : t.videoAnalysis.playbackCommandFailed); }
     finally { if (mountedRef.current) setControlling(false); }
   };
 
@@ -200,13 +217,13 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
         body: JSON.stringify({ event_type: eventType, channel }),
       });
       const next = await response.json();
-      if (!response.ok) throw new Error(next.detail || "Notification retry failed");
+      if (!response.ok) throw new Error(next.detail || t.videoAnalysis.notificationRetryFailed);
       if (!mountedRef.current || generation !== generationRef.current) return;
       const merged = { ...next, frame: jobRef.current?.frame };
       jobRef.current = merged; setJob(merged);
       setNotificationWatch(value => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Notification retry failed");
+      setError(cause instanceof Error ? cause.message : t.videoAnalysis.notificationRetryFailed);
     } finally { setControlling(false); }
   };
 
@@ -225,24 +242,24 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
   const confirmed = job?.confirmed ?? [];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <section role="dialog" aria-modal="true" aria-label="Analyze Video" className="bg-[#0a0a0a] text-white border border-white/10 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <section role="dialog" aria-modal="true" aria-label={t.camera.analyzeVideo} className="bg-[#0a0a0a] text-white border border-white/10 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
         <header className="p-5 border-b border-white/10 flex justify-between gap-4">
-          <div><h2 className="text-xl font-bold">Analyze Video</h2><p className="text-xs text-gray-400 mt-1">Watch fire and smoke detection during playback. Video checks do not send camera alarms.</p></div>
-          <button onClick={close} className={button} aria-label="Close video analysis">Close</button>
+          <div><h2 className="text-xl font-bold">{t.camera.analyzeVideo}</h2><p className="text-xs text-gray-400 mt-1">{t.videoAnalysis.subtitle}</p></div>
+          <button onClick={close} className={button} aria-label={t.videoAnalysis.closeAria}>{t.history.close}</button>
         </header>
         <div className="p-5 overflow-y-auto space-y-4">
           {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
           {!job && uploadPct === null && <>
             <label className="block p-6 rounded-xl border border-dashed border-white/25 cursor-pointer text-sm">
-              Choose video (MP4, AVI, MOV, MKV, WEBM; up to 500 MB)
+              {t.videoAnalysis.chooseVideo}
               <input type="file" accept="video/*,.mkv,.avi,.wmv" className="block mt-3 w-full" onChange={(event) => {
                 const selected = event.target.files?.[0];
                 if (!selected) return;
-                if (selected.size > 500 * 1024 * 1024) { setError("Maximum upload size is 500 MB."); return; }
+                if (selected.size > 500 * 1024 * 1024) { setError(t.videoAnalysis.maxUploadSize); return; }
                 setFile(selected); setError(null);
               }} />
             </label>
-            <label className="block text-sm">Detection updates per second
+            <label className="block text-sm">{t.videoAnalysis.updatesPerSecond}
               <select value={sampleFps} onChange={(event) => setSampleFps(event.target.value)} className="ml-3 p-2 bg-gray-900 rounded">
                 <option value="5">5 FPS</option><option value="10">10 FPS</option><option value="15">15 FPS</option>
               </select>
@@ -251,9 +268,9 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
           {uploadPct !== null && <p role="status">Uploading… {uploadPct}%</p>}
           {job && <>
             <div className="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
-              {job.frame ? <img src={`data:image/jpeg;base64,${job.frame}`} alt={`Analyzed video at ${formatTime(job.current_time ?? 0)}`} className="w-full h-full object-contain" /> : <p className="text-gray-400">{job.status === "paused" ? "Paused" : "Waiting for first analyzed frame…"}</p>}
+              {job.frame ? <img src={`data:image/jpeg;base64,${job.frame}`} alt={`Analyzed video at ${formatTime(job.current_time ?? 0)}`} className="w-full h-full object-contain" /> : <p className="text-gray-400">{job.status === "paused" ? t.videoAnalysis.paused : t.videoAnalysis.waitingFirstFrame}</p>}
               <div className="absolute top-3 left-3 bg-black/80 rounded px-3 py-2 text-xs" aria-live="polite">
-                {job.status === "paused" ? "Paused" : job.status === "done" ? "Playback complete" : buffering ? "Buffering / inference below playback rate" : job.status === "queued" ? "Queued" : job.status === "processing" ? "Detecting" : job.status}
+                {job.status === "paused" ? t.videoAnalysis.paused : job.status === "done" ? t.videoAnalysis.playbackComplete : buffering ? t.videoAnalysis.bufferingSlow : job.status === "queued" ? t.videoAnalysis.queued : job.status === "processing" ? t.videoAnalysis.detecting : job.status}
                 <span className="ml-3">{job.effective_fps ?? 0} FPS</span>
               </div>
               <div className="absolute bottom-3 left-3 flex gap-2">
@@ -262,13 +279,13 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
             </div>
             <div className="flex flex-wrap justify-between gap-3 text-sm text-gray-400">
               <span>{formatTime(job.current_time ?? 0)} / {job.duration ? formatTime(job.duration) : "--:--"}</span>
-              <span>{job.frames_analyzed ?? 0} frames checked · {job.status === "error" ? language === "vi" ? "Phân tích thất bại" : "Analysis failed" : job.status === "cancelled" ? language === "vi" ? "Đã dừng" : "Stopped" : active ? connected ? "Connected" : "Connecting…" : "Finished"}</span>
+              <span>{job.frames_analyzed ?? 0} frames checked · {job.status === "error" ? language === "vi" ? "Phân tích thất bại" : "Analysis failed" : job.status === "cancelled" ? language === "vi" ? "Đã dừng" : "Stopped" : active ? connected ? t.videoAnalysis.connected : t.videoAnalysis.connecting : t.videoAnalysis.finished}</span>
             </div>
-            <progress className="w-full h-2 accent-amber-500" max={1} value={job.progress ?? undefined} aria-label="Analysis progress" />
+            <progress className="w-full h-2 accent-amber-500" max={1} value={job.progress ?? undefined} aria-label={t.videoAnalysis.progressAria} />
             <div className="flex flex-wrap gap-2">
-              {active && <button className={button} disabled={controlling} onClick={() => control(job.status === "paused" ? "resume" : "pause")}>{job.status === "paused" ? "Play" : "Pause"}</button>}
-              <button className={button} disabled={controlling} onClick={() => control("restart")}>Restart</button>
-              {(active || (job.notification_pending ?? 0) > 0) && <button className={button} disabled={controlling} onClick={() => control("cancel")}>Stop</button>}
+              {active && <button className={button} disabled={controlling} onClick={() => control(job.status === "paused" ? "resume" : "pause")}>{job.status === "paused" ? t.videoAnalysis.play : t.videoAnalysis.pause}</button>}
+              <button className={button} disabled={controlling} onClick={() => control("restart")}>{t.videoAnalysis.restart}</button>
+              {(active || (job.notification_pending ?? 0) > 0) && <button className={button} disabled={controlling} onClick={() => control("cancel")}>{t.videoAnalysis.stop}</button>}
             </div>
             {Object.keys(job.notifications ?? {}).length > 0 && <section className="p-3 bg-white/5 rounded-lg text-sm space-y-2" aria-live="polite">
               <h3>{language === "vi" ? "Thông báo Zalo / Telegram" : "Zalo / Telegram notifications"}</h3>
@@ -295,9 +312,9 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
             }).join(" · ")}</p>}
             {job.status === "error" && <p role="alert" className="text-red-400">{job.error}</p>}
             {job.status === "done" && <div className="p-3 bg-white/5 rounded-lg text-sm">
-              {Object.keys(job.summary ?? {}).length ? Object.entries(job.summary).map(([name, info]) => <p key={name}>{name.toUpperCase()} — first at {formatTime(info.first_time)}, maximum confidence {(info.max_confidence * 100).toFixed(1)}%</p>) : "No fire or smoke confirmed in the analyzed frames."}
+              {Object.keys(job.summary ?? {}).length ? Object.entries(job.summary).map(([name, info]) => <p key={name}>{name.toUpperCase()} — first at {formatTime(info.first_time)}, maximum confidence {(info.max_confidence * 100).toFixed(1)}%</p>) : t.videoAnalysis.noConfirmed}
             </div>}
-            {events.length > 0 && <div><h3 className="text-sm mb-2">Detection timeline — select an event to view its evidence</h3>
+            {events.length > 0 && <div><h3 className="text-sm mb-2">{t.videoAnalysis.timelineTitle}</h3>
               <div className="flex gap-3 overflow-x-auto pb-2">{events.map((event, index) => <button key={index} onClick={() => setLightbox(event)} className="shrink-0 w-36 text-left rounded-lg overflow-hidden border border-white/15">
                 <EvidenceImage snapshot={event.snapshot} alt={`${event.class} evidence`} className="w-full h-20 object-cover" />
                 <span className="block p-2 text-xs">{formatTime(event.time)} · {event.class} {(event.confidence * 100).toFixed(0)}%</span>
@@ -306,10 +323,10 @@ export default function VideoAnalysisModal({ isOpen, onClose }: { isOpen: boolea
           </>}
         </div>
         <footer className="p-5 border-t border-white/10 flex justify-end gap-3">
-          {uploadPct !== null ? <button className={button} onClick={() => xhrRef.current?.abort()}>Cancel upload</button> : !job ? <button className={button} disabled={!file} onClick={start}>Upload and play</button> : terminal(job.status) ? <button className={button} onClick={reset}>Analyze another video</button> : null}
+          {uploadPct !== null ? <button className={button} onClick={() => xhrRef.current?.abort()}>{t.videoAnalysis.cancelUpload}</button> : !job ? <button className={button} disabled={!file} onClick={start}>{t.videoAnalysis.uploadAndPlay}</button> : terminal(job.status) ? <button className={button} onClick={reset}>{t.videoAnalysis.analyzeAnother}</button> : null}
         </footer>
       </section>
-      {lightbox && <button className="fixed inset-0 z-[60] bg-black/95 p-6 flex flex-col items-center justify-center" onClick={() => setLightbox(null)} aria-label="Close evidence image">
+      {lightbox && <button className="fixed inset-0 z-[60] bg-black/95 p-6 flex flex-col items-center justify-center" onClick={() => setLightbox(null)} aria-label={t.videoAnalysis.closeEvidenceAria}>
         <EvidenceImage snapshot={lightbox.snapshot} alt={`${lightbox.class} at ${formatTime(lightbox.time)}`} className="max-w-full max-h-[80vh] object-contain" />
         <span className="text-white mt-3">{formatTime(lightbox.time)} · {lightbox.class} · click to close</span>
       </button>}
