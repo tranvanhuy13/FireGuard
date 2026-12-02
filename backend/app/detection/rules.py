@@ -28,14 +28,11 @@ def _number(get_setting, key, fallback, low, high):
 
 
 def read_settings(get_setting):
-    legacy = _number(get_setting, "ai_confidence_threshold", 0.25, 0, 1)
     return {
-        "fire": _number(get_setting, "fire_threshold", legacy * 100, 0, 100) / 100,
-        "smoke": _number(get_setting, "smoke_threshold", legacy * 100, 0, 100) / 100,
-        "persistence": int(_number(get_setting, "persistence",
-            _number(get_setting, "ai_persistence_frames", 2, 1, 30), 1, 30)),
-        "cooldown": _number(get_setting, "cooldown",
-            _number(get_setting, "ai_cooldown_seconds", 5, 0, 3600), 0, 3600),
+        "fire": _number(get_setting, "fire_threshold", 50, 0, 100) / 100,
+        "smoke": _number(get_setting, "smoke_threshold", 30, 0, 100) / 100,
+        "persistence": int(_number(get_setting, "persistence", 2, 1, 30)),
+        "cooldown": _number(get_setting, "cooldown", 15, 0, 3600),
     }
 
 
