@@ -11,6 +11,9 @@ test.describe('Session Expiry (HTTP 401) & /auth/callback Redirects', () => {
     test(`clears session and redirects to /login when backend returns 401 on ${routePath}`, async ({ page }) => {
       await page.addInitScript(() => {
         localStorage.removeItem('force_mock');
+        // Do not re-create the expired session after a full redirect to login.
+        if (sessionStorage.getItem('expiry_fixture_seeded')) return;
+        sessionStorage.setItem('expiry_fixture_seeded', '1');
         sessionStorage.setItem('auth_header', 'Bearer expired-session-token');
         sessionStorage.setItem(
           'user_profile',
