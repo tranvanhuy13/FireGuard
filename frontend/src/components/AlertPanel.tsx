@@ -294,9 +294,9 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                   </div>
                 )}
                 
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start">
-                    <h4 className="text-sm font-semibold text-navy-900 capitalize truncate pr-2">
+                <div className="@container flex-1 min-w-0">
+                  <div className="flex flex-col gap-0.5 @[260px]:flex-row @[260px]:justify-between @[260px]:items-start">
+                    <h4 className="text-sm font-semibold text-navy-900 capitalize leading-snug line-clamp-2 @[260px]:line-clamp-none @[260px]:truncate @[260px]:pr-2">
                       {alert.type === "fire" ? t.alerts.fireDetected : alert.type === "smoke" ? t.alerts.smokeDetected : `${alert.type} ${t.alerts.event}`}
                     </h4>
                     <span className="text-[10px] text-gray-500 font-mono shrink-0">
