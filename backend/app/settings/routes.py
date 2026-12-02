@@ -21,7 +21,8 @@ def get_settings(current_user=Depends(get_current_user)):
     """Get all settings (masking secrets)."""
     if current_user.role != "admin":
         return {"settings": {"alarm_sound_enabled": database.get_setting("alarm_sound_enabled", "true")}}
-    settings = database.get_all_settings()
+    settings = {key: value for key, value in database.get_all_settings().items()
+                if key not in {"ai_confidence_threshold", "ai_persistence_frames", "ai_cooldown_seconds"}}
     effective = read_settings(database.get_setting)
     settings.update(fire_threshold=str(effective["fire"] * 100),
                     smoke_threshold=str(effective["smoke"] * 100),
@@ -41,19 +42,19 @@ def save_setting(setting: SettingsModel, current_user=Depends(get_current_user))
     """Save a setting."""
     if current_user.role != "admin" and setting.key != "alarm_sound_enabled":
         raise HTTPException(status_code=403, detail="Admin permission required")
+    if setting.key in {"ai_confidence_threshold", "ai_persistence_frames", "ai_cooldown_seconds"}:
+        raise HTTPException(status_code=400, detail="Legacy AI settings are retired; use the AI Settings page")
     if setting.value == "********":      # never save the masked placeholder back
         return {"status": "skipped", "message": "Masked value ignored"}
     bounds = {"fire_threshold": (0, 100), "smoke_threshold": (0, 100),
-              "persistence": (1, 30), "cooldown": (0, 3600),
-              "ai_confidence_threshold": (0, 1), "ai_persistence_frames": (1, 30),
-              "ai_cooldown_seconds": (0, 3600)}
+              "persistence": (1, 30), "cooldown": (0, 3600)}
     if setting.key in bounds:
         try:
             value = float(setting.value)
             low, high = bounds[setting.key]
             if not math.isfinite(value) or not low <= value <= high:
                 raise ValueError()
-            if setting.key in ("persistence", "ai_persistence_frames") and not value.is_integer():
+            if setting.key == "persistence" and not value.is_integer():
                 raise ValueError()
         except ValueError as error:
             raise HTTPException(status_code=400, detail=f"Invalid value for {setting.key}") from error

@@ -32,8 +32,13 @@ def wait_for(predicate, timeout=4):
 
 
 class RulesTests(unittest.TestCase):
-    def test_thresholds_and_legacy_fallback(self):
-        values = {"ai_confidence_threshold": "0.3", "smoke_threshold": "70", "persistence": "3"}
+    def test_retired_keys_do_not_affect_runtime_defaults(self):
+        values = {"ai_confidence_threshold": "0.99", "ai_persistence_frames": "30", "ai_cooldown_seconds": "3600"}
+        self.assertEqual(read_settings(lambda key, default: values.get(key, default)),
+                         {"fire": .5, "smoke": .3, "persistence": 2, "cooldown": 15})
+
+    def test_canonical_thresholds(self):
+        values = {"fire_threshold": "30", "smoke_threshold": "70", "persistence": "3"}
         settings = read_settings(lambda key, default: values.get(key, default))
         self.assertEqual(settings["fire"], 0.3)
         self.assertEqual(settings["smoke"], 0.7)
@@ -44,7 +49,7 @@ class RulesTests(unittest.TestCase):
 
     def test_invalid_settings_and_multiple_boxes(self):
         settings = read_settings(lambda key, default: "nan")
-        self.assertEqual(settings["smoke"], 0.25)
+        self.assertEqual(settings["smoke"], 0.3)
         streak = {}
         self.assertEqual(confirm_frame(streak, [detection(), detection()], 2), {})
         self.assertEqual(streak["smoke"], 1)
@@ -95,7 +100,7 @@ class SettingsTests(unittest.TestCase):
         from fastapi import FastAPI, HTTPException, Depends
         from pydantic import BaseModel
         import math
-        self.values = {"ai_confidence_threshold": "0.25"}
+        self.values = {"fire_threshold": "50", "smoke_threshold": "30", "persistence": "2", "cooldown": "15"}
         database = Mock()
         database.get_setting.side_effect = lambda key, default: self.values.get(key, default)
         database.get_all_settings.side_effect = lambda: dict(self.values)
@@ -110,11 +115,11 @@ class SettingsTests(unittest.TestCase):
         exec(compile(routes, str(ROOT / "main.py"), "exec"), self.namespace)
 
     def test_ui_settings_expose_effective_values_and_update_rules(self):
-        self.assertEqual(float(self.namespace["get_settings"](Mock(role="admin"))["settings"]["smoke_threshold"]), 25)
+        self.assertEqual(float(self.namespace["get_settings"](Mock(role="admin"))["settings"]["smoke_threshold"]), 30)
         self.namespace["save_setting"](self.namespace["SettingsModel"](key="smoke_threshold", value="80"), Mock(role="admin"))
         settings = read_settings(lambda key, default: self.values.get(key, default))
         self.assertEqual(settings["smoke"], 0.8)
-        self.assertEqual(settings["fire"], 0.25)
+        self.assertEqual(settings["fire"], 0.5)
         self.assertEqual(filter_detections([detection(confidence=0.7)], settings), [])
 
     def test_invalid_settings_are_rejected(self):
@@ -124,6 +129,16 @@ class SettingsTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(HTTPException) as error:
                 self.namespace["save_setting"](self.namespace["SettingsModel"](key=key, value=value), Mock(role="admin"))
             self.assertEqual(error.exception.status_code, 400)
+        self.namespace["database"].set_setting.assert_not_called()
+
+    def test_retired_keys_are_hidden_and_cannot_be_recreated(self):
+        from fastapi import HTTPException
+        for key in ("ai_confidence_threshold", "ai_persistence_frames", "ai_cooldown_seconds"):
+            self.values[key] = "1"
+            with self.subTest(key=key), self.assertRaises(HTTPException) as error:
+                self.namespace["save_setting"](self.namespace["SettingsModel"](key=key, value="1"), Mock(role="admin"))
+            self.assertEqual(error.exception.status_code, 400)
+            self.assertNotIn(key, self.namespace["get_settings"](Mock(role="admin"))["settings"])
         self.namespace["database"].set_setting.assert_not_called()
 
 
