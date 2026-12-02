@@ -148,6 +148,9 @@ export default function CamerasPage() {
     return matchSearch && matchStatus;
   });
 
+  const formatCameraSource = (source: string) =>
+    /^\d+$/.test(source.trim()) ? `${t.pages.cameras.webcamPrefix} ${source.trim()}` : source;
+
   if (loading && cameras.length === 0) return <div className="p-8"><div className="animate-pulse bg-gray-200 h-64 rounded-md"></div></div>;
   if (error) return <div className="p-8 text-center"><p role="alert" className="mb-4 text-red-500">{accessError ? t.pages.cameras.accessDenied : t.pages.cameras.loadFailed}</p><Button onClick={fetchCameras}>{t.pages.common.retry}</Button></div>;
 
@@ -189,7 +192,7 @@ export default function CamerasPage() {
                   <h3 className="font-semibold text-lg line-clamp-1 text-slate-900 dark:text-white">{cam.name}</h3>
                   <Badge variant={cam.is_active ? 'success' : 'secondary'}>{cam.is_active ? t.pages.cameras.filterRunning : t.pages.cameras.filterDisabled}</Badge>
                 </div>
-                <div className="text-sm text-gray-500 dark:text-slate-400 mb-4 break-all flex-1">{cam.source}</div>
+                <div className="text-sm text-gray-500 dark:text-slate-400 mb-4 break-all flex-1">{formatCameraSource(cam.source)}</div>
                 <div className="mt-auto pt-4 border-t border-gray-200 dark:border-slate-700 flex flex-wrap gap-2">
                   {canToggleCameras && (
                     <Button role="switch" aria-checked={!!cam.is_active} aria-label={`${t.camera.power}: ${cam.name}`} aria-busy={!!toggling[cam.id]} disabled={!!toggling[cam.id]} size="sm" variant={cam.is_active ? 'secondary' : 'primary'} className="flex-1 min-w-[80px]" onClick={() => handleToggle(cam)}>
@@ -221,7 +224,7 @@ export default function CamerasPage() {
                 {filtered.map(cam => (
                   <tr key={cam.id} className="border-b dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700/50 text-slate-900 dark:text-slate-100">
                     <td className="p-4 font-medium">{cam.name}</td>
-                    <td className="p-4 text-gray-500 dark:text-slate-400 text-sm max-w-xs truncate" title={cam.source}>{cam.source}</td>
+                    <td className="p-4 text-gray-500 dark:text-slate-400 text-sm max-w-xs truncate" title={formatCameraSource(cam.source)}>{formatCameraSource(cam.source)}</td>
                     <td className="p-4">
                       <Badge variant={cam.is_active ? 'success' : 'secondary'}>{cam.is_active ? t.pages.cameras.filterRunning : t.pages.cameras.filterDisabled}</Badge>
                     </td>
