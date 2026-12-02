@@ -11,11 +11,14 @@ test.describe('Session Expiry (HTTP 401) & /auth/callback Redirects', () => {
     test(`clears session and redirects to /login when backend returns 401 on ${routePath}`, async ({ page }) => {
       await page.addInitScript(() => {
         localStorage.removeItem('force_mock');
-        sessionStorage.setItem('auth_header', 'Bearer expired-session-token');
-        sessionStorage.setItem(
-          'user_profile',
-          JSON.stringify({ id: 1, username: 'expired_user', email: 'exp@gmail.com', role: 'user', is_active: true }),
-        );
+        if (!sessionStorage.getItem('seeded_expired_session_once')) {
+          sessionStorage.setItem('seeded_expired_session_once', '1');
+          sessionStorage.setItem('auth_header', 'Bearer expired-session-token');
+          sessionStorage.setItem(
+            'user_profile',
+            JSON.stringify({ id: 1, username: 'expired_user', email: 'exp@gmail.com', role: 'user', is_active: true }),
+          );
+        }
       });
 
       await page.route(/.*(18080|:8000)\/.*/, async route => {
@@ -45,15 +48,55 @@ test.describe('Session Expiry (HTTP 401) & /auth/callback Redirects', () => {
   test('/auth/callback redirects to /login when /users/me fails with 401', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.removeItem('force_mock');
-      sessionStorage.clear();
+      if (!sessionStorage.getItem('seeded_expired_cb_once')) {
+        sessionStorage.setItem('seeded_expired_cb_once', '1');
+        sessionStorage.setItem('auth_header', 'Bearer expired-callback-token');
+      }
     });
+    let meRequests = 0;
+    let seenAuthHeader: string | undefined;
     await page.route(/.*(18080|:8000)\/users\/me$/, async route => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS });
+      if (route.request().method() === 'GET') {
+        meRequests += 1;
+        seenAuthHeader = route.request().headers()['authorization'];
+      }
+      return route.fulfill({ status: 401, headers: CORS, json: { detail: 'Not authenticated' } });
+    });
+
+    const meResponsePromise = page.waitForResponse(
+      res =>
+        res.request().method() === 'GET' &&
+        new URL(res.url()).pathname === '/users/me' &&
+        res.status() === 401,
+    );
+
+    await page.goto('/auth/callback');
+    const meResponse = await meResponsePromise;
+    expect(meResponse.status()).toBe(401);
+    expect(meRequests).toBeGreaterThan(0);
+    expect(seenAuthHeader).toBe('Bearer expired-callback-token');
+
+    await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
+    const remainingAuth = await page.evaluate(() => sessionStorage.getItem('auth_header'));
+    expect(remainingAuth).toBeNull();
+  });
+
+  test('/auth/callback redirects to /login without calling /users/me when no session exists', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.removeItem('force_mock');
+      sessionStorage.clear();
+    });
+    let meRequests = 0;
+    await page.route(/.*(18080|:8000)\/users\/me$/, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS });
+      meRequests += 1;
       return route.fulfill({ status: 401, headers: CORS, json: { detail: 'Not authenticated' } });
     });
 
     await page.goto('/auth/callback');
     await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
+    expect(meRequests).toBe(0);
   });
 
   test('/auth/callback redirects to /dashboard when /users/me succeeds', async ({ page }) => {
