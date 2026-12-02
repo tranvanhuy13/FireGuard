@@ -63,9 +63,9 @@ test.describe('Phân quyền & Kiểm soát truy cập (Access Control & Protect
       }
     });
 
-    test('endpoint kích hoạt thông báo thử nghiệm /test-notification yêu cầu quyền Admin (401/403 khi chưa login)', async ({ request }) => {
+    test('endpoint kích hoạt thông báo thử nghiệm /test-notification yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {
       const res = await request.post('/test-notification');
-      expect([401, 403]).toContain(res.status());
+      expect(res.status()).toBe(401);
     });
 
     test('endpoint lưu cấu hình /settings yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {

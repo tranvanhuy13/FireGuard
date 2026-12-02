@@ -25,9 +25,9 @@ test.describe('Frontend Health Endpoint (/api/health - PR #72)', () => {
     expect(headers['cache-control']).toBe('no-store');
   });
 
-  test('HLTH_03: Calling /api/health with POST is rejected or handled safely', async ({ request }) => {
+  test('HLTH_03: Calling /api/health with POST is rejected with 405 Method Not Allowed', async ({ request }) => {
     const response = await request.post('/api/health');
     // Next.js Route Handlers only export GET, so POST yields 405 Method Not Allowed
-    expect([405, 404]).toContain(response.status());
+    expect(response.status()).toBe(405);
   });
 });

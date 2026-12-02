@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { enableMockMode, loginUI, MOCK_ADMIN } from './helpers';
+import { enableMockMode, loginUI, MOCK_ADMIN, REAL_USER } from './helpers';
 
 test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (Profile Page)', () => {
   test.beforeEach(async ({ page }) => {
@@ -153,5 +153,30 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     const lightBtn = page.locator('button').filter({ hasText: /Chế độ Sáng|Light Mode/i }).first();
     await lightBtn.click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
+  });
+});
+
+test.describe('Hồ sơ Người dùng — Real Backend E2E (không bật mock)', () => {
+  test('PRO_08: Đăng nhập thật và đổi mật khẩu với mật khẩu hiện tại sai nhận lỗi thật từ backend', async ({ page }) => {
+    await loginUI(page, REAL_USER.username, REAL_USER.password);
+    await page.waitForURL(/.*\/dashboard/, { timeout: 15000 });
+
+    await page.goto('/dashboard/profile');
+    await expect(page).toHaveURL(/.*\/dashboard\/profile/);
+
+    const passwordInputs = page.locator('input[type="password"]');
+    await expect(passwordInputs).toHaveCount(3);
+    await passwordInputs.nth(0).fill('WrongCurrentPass999');
+    await passwordInputs.nth(1).fill('NewValidPass123');
+    await passwordInputs.nth(2).fill('NewValidPass123');
+
+    const [response] = await Promise.all([
+      page.waitForResponse(res => res.url().includes('/users/change-password') && res.request().method() === 'POST'),
+      page.locator('button[type="submit"]').filter({ hasText: /Đổi mật khẩu|Update Password|Change Password/i }).click(),
+    ]);
+
+    expect(response.status()).toBe(400);
+    await expect(page.getByText(/không chính xác|incorrect|failed|thất bại/i).first()).toBeVisible({ timeout: 5000 });
+    await expect(page).toHaveURL(/.*\/dashboard\/profile/);
   });
 });
