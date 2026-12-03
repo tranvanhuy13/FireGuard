@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import RequireRole from '@/components/RequireRole';
 import { useLanguage } from '@/context/LanguageContext';
 import { Download, Search, FilterX, ChevronDown, ChevronUp, FileText, AlertCircle, RefreshCw } from 'lucide-react';
@@ -23,6 +23,15 @@ interface AuditLog {
   details?: string;
   userAgent?: string;
 }
+
+const normalizeSearchText = (value: string) =>
+  value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+const UNEMITTED_ACTIONS = new Set([
+  'notification.recipient.save',
+  'notification.recipient.delete',
+  'notification.recipient.test',
+]);
 
 export default function AuditLogPage() {
   return (
@@ -56,10 +65,38 @@ function AuditLogContent() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
+  const translateAction = useCallback(
+    (action: string) => (n.actions as Record<string, string>)[action] || action,
+    [n.actions],
+  );
+
+  const knownActionCodes = useMemo(
+    () => Object.keys(n.actions).filter(action => action.includes('.') && !UNEMITTED_ACTIONS.has(action)),
+    [n.actions],
+  );
+
+  const realActionOptions = useMemo(
+    () => Array.from(new Set([...knownActionCodes, ...logs.map(l => l.action).filter(Boolean)])).sort(),
+    [knownActionCodes, logs],
+  );
+
+  const actionOptions = useMemo(
+    () => (isMockData ? Object.keys(n.actions) : realActionOptions),
+    [n.actions, realActionOptions],
+  );
+
+  const resolveSearchTerm = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return '';
+    const query = normalizeSearchText(trimmed);
+    const matches = knownActionCodes.filter(code => normalizeSearchText(translateAction(code)).includes(query));
+    return matches.length === 1 ? matches[0] : text;
+  }, [knownActionCodes, translateAction]);
+
   const serverQuery = useMemo(() => {
     const columns: Record<string, string> = { user: 'username', details: 'detail', timestamp: 'timestamp', action: 'action', target: 'target' };
     const query = new URLSearchParams({ limit: String(rowsPerPage), offset: String((page - 1) * rowsPerPage),
-      search: debouncedSearch, action: filterAction === 'ALL' ? '' : filterAction,
+      search: isMockData ? debouncedSearch : resolveSearchTerm(debouncedSearch), action: filterAction === 'ALL' ? '' : filterAction,
       sort: columns[sortCol] || 'timestamp', direction: sortDesc ? 'desc' : 'asc' });
     if (dateFrom) query.set('date_from', new Date(`${dateFrom}T00:00:00`).toISOString());
     if (dateTo) {
@@ -67,7 +104,7 @@ function AuditLogContent() {
       query.set('date_to', end.toISOString());
     }
     return query.toString();
-  }, [rowsPerPage, page, debouncedSearch, filterAction, sortCol, sortDesc, dateFrom, dateTo]);
+  }, [rowsPerPage, page, debouncedSearch, filterAction, sortCol, sortDesc, dateFrom, dateTo, resolveSearchTerm]);
 
   useEffect(() => {
     if (!isMockData && search !== debouncedSearch) return;
@@ -152,7 +189,6 @@ function AuditLogContent() {
     setReloadKey(k => k + 1);
   };
 
-  const translateAction = (action: string) => (n.actions as Record<string, string>)[action] || action;
   const translateResult = (res: string) => (res === '-' ? '-' : (n.results as Record<string, string>)[res] || res);
   const translateTarget = (tgt: string) => {
     if (!tgt || tgt === '-') return '-';
@@ -194,21 +230,6 @@ function AuditLogContent() {
       return ts;
     }
   };
-
-  const actionOptions = useMemo(() => {
-    if (isMockData) {
-      return Object.keys(n.actions);
-    }
-    const unemitted = new Set([
-      'notification.recipient.save',
-      'notification.recipient.delete',
-      'notification.recipient.test',
-    ]);
-    return Array.from(new Set([
-      ...Object.keys(n.actions).filter(action => action.includes('.') && !unemitted.has(action)),
-      ...logs.map(l => l.action).filter(Boolean),
-    ])).sort();
-  }, [logs, n.actions]);
 
   const filteredLogs = useMemo(() => {
     if (!isMockData) return logs;
