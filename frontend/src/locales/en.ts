@@ -717,10 +717,16 @@ export const en = {
       rowsPerPage: "Rows/page",
       all: "All",
       noData: "No results found",
+      previous: "Previous",
+      next: "Next",
+      pageOf: "Page {page} of {total}",
+      dateFromTitle: "From date",
+      dateToTitle: "To date",
       errors: {
         unauthorized: "Session expired or not logged in.",
         forbidden: "You do not have permission to view the audit log (Admin role required).",
         networkError: "Could not connect to the server. Please try again later.",
+        exportFailed: "Export failed",
         retry: "Retry"
       },
       
@@ -762,7 +768,9 @@ export const en = {
         "notification.recipient.save": "Save Notification Recipient",
         "notification.recipient.delete": "Delete Notification Recipient",
         "notification.recipient.test": "Test Notification Recipient",
+        "user.create": "Create User",
         "user.update": "Update User",
+        "user.delete": "Delete User",
         "user.role_change": "Change User Role",
         "user.password_change": "Change Password",
         "app.notifications.service.recipient.save": "Save Notification Recipient",
