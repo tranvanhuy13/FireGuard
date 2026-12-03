@@ -661,10 +661,16 @@ export const vi = {
       rowsPerPage: "Dòng/trang",
       all: "Tất cả",
       noData: "Không tìm thấy kết quả nào",
+      previous: "Trước",
+      next: "Sau",
+      pageOf: "Trang {page} / {total}",
+      dateFromTitle: "Từ ngày",
+      dateToTitle: "Đến ngày",
       errors: {
         unauthorized: "Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập.",
         forbidden: "Bạn không có quyền xem nhật ký hệ thống (yêu cầu quyền quản trị viên).",
         networkError: "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.",
+        exportFailed: "Xuất CSV thất bại",
         retry: "Thử lại"
       },
       
@@ -706,7 +712,9 @@ export const vi = {
         "notification.recipient.save": "Lưu người nhận thông báo",
         "notification.recipient.delete": "Xóa người nhận thông báo",
         "notification.recipient.test": "Thử người nhận thông báo",
+        "user.create": "Tạo người dùng",
         "user.update": "Cập nhật người dùng",
+        "user.delete": "Xóa người dùng",
         "user.role_change": "Đổi vai trò người dùng",
         "user.password_change": "Đổi mật khẩu",
         "app.notifications.service.recipient.save": "Lưu người nhận thông báo",
