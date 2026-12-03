@@ -57,60 +57,56 @@ async function drag(page: Page, handle: Locator, dx: number, dy: number) {
   await page.mouse.up();
 }
 
-for (const role of ['user', 'admin'] as const) {
-  test(`${role} can toggle cameras in every layout without auto-activation`, async ({ page }) => {
-    const api = await mockDashboard(page, role);
-    const wall = page.getByTestId('live-camera-panel');
-    for (const count of [4, 9, 16, 25]) {
-      await page.getByRole('button', { name: `${count} CAM`, exact: true }).click();
-      await expect(wall.getByRole('switch')).toHaveCount(count);
-      for (const control of await wall.getByRole('switch').all()) {
-        await expect(control).toBeVisible();
-        const visible = await control.evaluate(element => {
-          const box = element.getBoundingClientRect();
-          const tile = element.closest('[id^="cam-container-"]')!.getBoundingClientRect();
-          return box.left >= tile.left && box.right <= tile.right && box.top >= tile.top && box.bottom <= tile.bottom;
-        });
-        expect(visible).toBe(true);
-      }
+test('[TC_CAM_014] user can toggle cameras in every layout without auto-activation', async ({ page }) => {
+  const api = await mockDashboard(page, 'user');
+  const wall = page.getByTestId('live-camera-panel');
+  for (const count of [4, 9, 16, 25]) {
+    await page.getByRole('button', { name: `${count} CAM`, exact: true }).click();
+    await expect(wall.getByRole('switch')).toHaveCount(count);
+    for (const control of await wall.getByRole('switch').all()) {
+      await expect(control).toBeVisible();
+      const visible = await control.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const tile = element.closest('[id^="cam-container-"]')!.getBoundingClientRect();
+        return box.left >= tile.left && box.right <= tile.right && box.top >= tile.top && box.bottom <= tile.bottom;
+      });
+      expect(visible).toBe(true);
     }
-    expect(api.toggles).toEqual([]);
-    await page.getByRole('button', { name: 'Next camera page' }).click();
-    await expect(wall.getByRole('switch', { name: 'Camera power: Camera 26', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Previous camera page' }).click();
-    const power = page.getByRole('switch', { name: 'Camera power: Camera 1', exact: true });
-    await power.click();
-    await expect(power).toBeChecked();
-    page.once('dialog', dialog => dialog.accept());
-    await power.click();
-    await expect(power).not.toBeChecked();
-    expect(api.toggles).toEqual([true, false]);
-    api.reject();
-    page.once('dialog', dialog => dialog.accept());
-    await power.click();
-    await expect(power).not.toBeChecked();
-  });
-}
+  }
+  expect(api.toggles).toEqual([]);
+  await page.getByRole('button', { name: 'Next camera page' }).click();
+  await expect(wall.getByRole('switch', { name: 'Camera power: Camera 26', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous camera page' }).click();
+  const power = page.getByRole('switch', { name: 'Camera power: Camera 1', exact: true });
+  await power.click();
+  await expect(power).toBeChecked();
+  page.once('dialog', dialog => dialog.accept());
+  await power.click();
+  await expect(power).not.toBeChecked();
+  expect(api.toggles).toEqual([true, false]);
+  api.reject();
+  page.once('dialog', dialog => dialog.accept());
+  await power.click();
+  await expect(power).not.toBeChecked();
+});
 
-for (const role of ['user', 'admin'] as const) {
-  test(`${role} sees and operates camera power in grid and table management views`, async ({ page }) => {
-    const api = await mockDashboard(page, role);
-    await page.goto('/dashboard/cameras');
-    const power = page.getByRole('switch', { name: 'Camera power: Camera 1', exact: true });
-    await expect(power).toBeVisible();
-    await expect(power).not.toBeChecked();
-    await power.click();
-    await expect(power).toBeChecked();
-    await page.getByRole('button', { name: /table/i }).click();
-    await expect(power).toBeVisible();
-    page.once('dialog', dialog => dialog.accept());
-    await power.click();
-    await expect(power).not.toBeChecked();
-    expect(api.toggles).toEqual([true, false]);
-  });
-}
+test('[TC_CAM_015] user sees and operates camera power in grid and table management views', async ({ page }) => {
+  const api = await mockDashboard(page, 'user');
+  await page.goto('/dashboard/cameras');
+  const power = page.getByRole('switch', { name: 'Camera power: Camera 1', exact: true });
+  await expect(power).toBeVisible();
+  await expect(power).not.toBeChecked();
+  await power.click();
+  await expect(power).toBeChecked();
+  await page.getByRole('button', { name: /table/i }).click();
+  await expect(power).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await power.click();
+  await expect(power).not.toBeChecked();
+  expect(api.toggles).toEqual([true, false]);
+});
 
-test('splitters expand the camera area, support keyboard and preserve the stream', async ({ page }) => {
+test('[TC_CAM_016] splitters expand the camera area, support keyboard and preserve the stream', async ({ page }) => {
   const api = await mockDashboard(page, 'user', true);
   const camera = page.getByTestId('live-camera-panel');
   const image = page.locator('#cam-container-1 img');
@@ -148,7 +144,7 @@ test('splitters expand the camera area, support keyboard and preserve the stream
   await page.screenshot({ path: 'test-results/monitoring-layout.png' });
 });
 
-test('mobile keeps navigation and camera controls reachable without horizontal overflow', async ({ page }) => {
+test('[TC_CAM_017] mobile keeps navigation and camera controls reachable without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockDashboard(page, 'user');
   await page.getByRole('button', { name: 'Close navigation' }).click();

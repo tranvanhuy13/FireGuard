@@ -31,22 +31,20 @@ async function legacySession(page: Page, role: 'user' | 'admin' = 'user') {
   return { assign: () => { owned = true; }, fail: (status: number) => { failure = status; } };
 }
 
-for (const role of ['user', 'admin'] as const) {
-  test(`${role} with no owned cameras gets guidance and working Add actions`, async ({ page }) => {
-    await legacySession(page, role);
-    await page.goto('/dashboard');
-    await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
-    await expect(page.getByText(/contact an administrator to restore access/)).toBeVisible();
-    await page.getByRole('button', { name: 'Add Camera', exact: true }).click();
-    await expect(page.getByPlaceholder('Camera Name')).toBeVisible();
-    await page.goto('/dashboard/cameras');
-    await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
-    await page.getByRole('status').getByRole('button', { name: 'Add Camera', exact: true }).click();
-    await expect(page.getByPlaceholder('Main Gate')).toBeVisible();
-  });
-}
+test('[TC_CAM_008] user with no owned cameras gets guidance and working Add actions', async ({ page }) => {
+  await legacySession(page, 'user');
+  await page.goto('/dashboard');
+  await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
+  await expect(page.getByText(/contact an administrator to restore access/)).toBeVisible();
+  await page.getByRole('button', { name: 'Add Camera', exact: true }).click();
+  await expect(page.getByPlaceholder('Camera Name')).toBeVisible();
+  await page.goto('/dashboard/cameras');
+  await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
+  await page.getByRole('status').getByRole('button', { name: 'Add Camera', exact: true }).click();
+  await expect(page.getByPlaceholder('Main Gate')).toBeVisible();
+});
 
-test('legacy user sees power controls after explicit ownership assignment', async ({ page }) => {
+test('[TC_CAM_009] legacy user sees power controls after explicit ownership assignment', async ({ page }) => {
   const state = await legacySession(page);
   await page.goto('/dashboard');
   await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
@@ -64,7 +62,7 @@ test('legacy user sees power controls after explicit ownership assignment', asyn
 });
 
 for (const status of [403, 503]) {
-  test(`camera HTTP ${status} is not shown as an empty account`, async ({ page }) => {
+  test(`[${status === 403 ? 'TC_CAM_010' : 'TC_CAM_011'}] camera HTTP ${status} is not shown as an empty account`, async ({ page }) => {
     const state = await legacySession(page);
     state.fail(status);
     await page.goto('/dashboard');

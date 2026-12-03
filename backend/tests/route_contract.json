@@ -52,34 +52,6 @@
     "/cameras/{camera_id}/toggle"
   ],
   [
-    "POST",
-    "/video-analysis"
-  ],
-  [
-    "GET",
-    "/video-analysis"
-  ],
-  [
-    "GET",
-    "/video-analysis/{job_id}"
-  ],
-  [
-    "POST",
-    "/video-analysis/{job_id}/cancel"
-  ],
-  [
-    "POST",
-    "/video-analysis/{job_id}/notifications/retry"
-  ],
-  [
-    "POST",
-    "/video-analysis/{job_id}/playback"
-  ],
-  [
-    "WEBSOCKET",
-    "/ws/video-analysis/{job_id}"
-  ],
-  [
     "WEBSOCKET",
     "/ws/detections"
   ],

@@ -25,7 +25,7 @@ def audit_db():
     engine.dispose()
 
 
-def test_pages_filters_and_export_watermark(audit_db):
+def test_pages_filters_and_export_watermark(audit_db):  # [TC_AUD_009]
     first = audit.search_audit(10)
     assert first["total"] == 65
     assert len(audit.search_audit(10, 60)["logs"]) == 5
@@ -39,7 +39,7 @@ def test_pages_filters_and_export_watermark(audit_db):
     assert audit.search_audit(date_from="2026-11-22T00:00:00.000Z", date_to="2026-11-23T00:00:00.000Z")["total"] == 65
 
 
-def test_http_audit_requires_admin_and_validates_sort_dates(audit_db):
+def test_http_audit_requires_admin_and_validates_sort_dates(audit_db):  # [TC_AUD_010]
     app = FastAPI()
     from app.core.timing import ListTimingMiddleware
     app.add_middleware(ListTimingMiddleware)
@@ -57,7 +57,7 @@ def test_http_audit_requires_admin_and_validates_sort_dates(audit_db):
         assert client.get("/audit-log").status_code == 403
 
 
-def test_audit_boundary_limits_wildcard_escaping_and_unicode(audit_db):
+def test_audit_boundary_limits_wildcard_escaping_and_unicode(audit_db):  # [TC_AUD_011]
     # Insert edge case records with SQL wildcards (%, _, !) and Vietnamese Unicode
     with audit_db.begin() as conn:
         conn.execute(metadata.tables["audit_log"].insert(), [
@@ -88,7 +88,7 @@ def test_audit_boundary_limits_wildcard_escaping_and_unicode(audit_db):
     assert empty == {"logs": [], "total": 0, "max_id": 0}
 
 
-def test_http_audit_filter_length_and_clamping_boundaries(audit_db):
+def test_http_audit_filter_length_and_clamping_boundaries(audit_db):  # [TC_AUD_012]
     app = FastAPI()
     from app.core.timing import ListTimingMiddleware
     app.add_middleware(ListTimingMiddleware)

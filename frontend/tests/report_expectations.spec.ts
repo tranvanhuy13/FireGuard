@@ -2,20 +2,22 @@ import { test, expect } from '@playwright/test';
 
 const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 
-test('camera names render as plain text in grid and table, including long names', async ({ page }) => {
+test('[TC_CAM_019] camera names render as plain text in grid and table, including long names', async ({ page }) => {
   const name = '<script>window.cameraNameExecuted=true</script>';
   const longName = 'A'.repeat(255);
   await page.addInitScript(() => {
     sessionStorage.setItem('auth_header', 'Bearer fixture');
     sessionStorage.setItem('user_profile', JSON.stringify({ id: 1, username: 'review', role: 'admin', is_active: true }));
   });
-  await page.route('http://127.0.0.1:18080/**', route => {
+  await page.route(/.*(18080|:8000)\/.*/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     const p = new URL(route.request().url()).pathname;
     const json = p === '/users/me' ? { id: 1, username: 'review', role: 'admin', is_active: true }
       : p === '/auth/stream-token' ? { token: 'fixture', expires_in: 3600 }
       : p === '/cameras' ? { cameras: [name, longName].map((name, i) => ({ id: i + 1, name, source: '0', is_active: false })) } : {};
     return route.fulfill({ status: 200, headers, json });
   });
+  await page.routeWebSocket('**/ws/**', () => {});
   await page.goto('/dashboard/cameras');
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   await expect(page.getByText(longName, { exact: true })).toBeVisible();
@@ -28,10 +30,10 @@ test('camera names render as plain text in grid and table, including long names'
   );
 });
 
-test('reloading reset step two requires OTP again without persisting the OTP', async ({ page }) => {
+test('[TC_RST_019] reloading reset step two requires OTP again without persisting the OTP', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('resetEmail', 'reset@example.com'));
   let verified = 0;
-  await page.route('http://127.0.0.1:18080/**', route => {
+  await page.route(/.*(18080|:8000)\/.*/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     const verify = new URL(route.request().url()).pathname === '/auth/verify-reset-otp';
     if (verify) verified++;

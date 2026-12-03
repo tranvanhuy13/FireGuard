@@ -37,7 +37,7 @@ def owned_database():
     engine.dispose()
 
 
-def test_event_scope_and_camera_history_remain_separate(owned_database):
+def test_event_scope_and_camera_history_remain_separate(owned_database):  # [TC_HIS_018]
     own, _ = database.add_event("fire", .9, owner_user_id=1)
     database.add_event("smoke", .8, owner_user_id=2)
     database.add_event("fire", .9)  # Unassigned legacy event.
@@ -48,7 +48,7 @@ def test_event_scope_and_camera_history_remain_separate(owned_database):
     assert sum(row["count"] for row in database.get_daily_stats(owner_user_id=1)) == 1
 
 
-def test_registered_snapshot_ownership_and_expiration(owned_database):
+def test_registered_snapshot_ownership_and_expiration(owned_database):  # [TC_HIS_019]
     evidence.register("private.jpg", 1, "camera", "1")
     assert evidence.require_snapshot("private.jpg", 1)["source_id"] == "1"
     with pytest.raises(HTTPException) as denied:
@@ -60,7 +60,7 @@ def test_registered_snapshot_ownership_and_expiration(owned_database):
         assert expired.value.status_code == 410
 
 
-def test_cleanup_retries_remote_failure_and_never_marks_failure_deleted(owned_database, tmp_path):
+def test_cleanup_retries_remote_failure_and_never_marks_failure_deleted(owned_database, tmp_path):  # [TC_HIS_020]
     evidence.register("expired.jpg", 1, "camera", "1")
     (tmp_path / "expired.jpg").write_bytes(b"jpeg")
     remote = Mock()
@@ -82,7 +82,7 @@ def test_cleanup_retries_remote_failure_and_never_marks_failure_deleted(owned_da
             storage.unpin_snapshot("expired.jpg")
 
 
-def test_sync_does_not_resurrect_expired_file(owned_database, tmp_path):
+def test_sync_does_not_resurrect_expired_file(owned_database, tmp_path):  # [TC_HIS_021]
     evidence.register("expired.jpg", 1, "camera", "1")
     path = tmp_path / "expired.jpg"
     path.write_bytes(b"jpeg")
@@ -95,7 +95,7 @@ def test_sync_does_not_resurrect_expired_file(owned_database, tmp_path):
     store.put.assert_not_called()
 
 
-def test_signing_requires_owner_and_clamps_ttl(owned_database):
+def test_signing_requires_owner_and_clamps_ttl(owned_database):  # [TC_HIS_022]
     evidence.register("private.jpg", 1, "camera", "1")
     store = Mock()
     store.snapshot_url.return_value = "https://storage.example/signed"
@@ -109,7 +109,7 @@ def test_signing_requires_owner_and_clamps_ttl(owned_database):
         store.snapshot_url.assert_not_called()
 
 
-def test_http_cross_account_camera_snapshot_and_history(app_module, owned_database):
+def test_http_cross_account_camera_snapshot_and_history(app_module, owned_database):  # [TC_HIS_023]
     user = SimpleNamespace(id=1, username="owner", role="user")
     app_module.app.dependency_overrides[get_current_user] = lambda: user
     app_module.app.dependency_overrides[require_stream_user] = lambda: user
@@ -132,7 +132,7 @@ def test_http_cross_account_camera_snapshot_and_history(app_module, owned_databa
     app_module.storage.read_snapshot.assert_not_called()
 
 
-def test_broadcast_delivers_only_to_owner(app_module):
+def test_broadcast_delivers_only_to_owner(app_module):  # [TC_DET_012]
     owner = Mock(state=SimpleNamespace(media_user=SimpleNamespace(id=1)), send_json=AsyncMock())
     other = Mock(state=SimpleNamespace(media_user=SimpleNamespace(id=2)), send_json=AsyncMock())
     manager = app_module.ConnectionManager()
@@ -142,7 +142,7 @@ def test_broadcast_delivers_only_to_owner(app_module):
     other.send_json.assert_not_awaited()
 
 
-def test_websockets_do_not_leak_other_account_camera_state(app_module):
+def test_websockets_do_not_leak_other_account_camera_state(app_module):  # [TC_DET_013]
     app_module.camera_manager.cameras = {
         1: SimpleNamespace(owner_user_id=1), 2: SimpleNamespace(owner_user_id=2)}
     app_module.camera_manager.detection_states.return_value = [{"camera_id": 1}, {"camera_id": 2}]
@@ -155,7 +155,7 @@ def test_websockets_do_not_leak_other_account_camera_state(app_module):
             assert socket.receive_json() == {"cameras": [{"camera_id": 1}]}
 
 
-def test_signed_access_response_is_private_and_uses_authenticated_owner(app_module):
+def test_signed_access_response_is_private_and_uses_authenticated_owner(app_module):  # [TC_HIS_024]
     app_module.app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1)
     app_module.storage.private_snapshot_url.return_value = ("https://storage.example/signed", 300)
     with TestClient(app_module.app) as client:
@@ -165,7 +165,7 @@ def test_signed_access_response_is_private_and_uses_authenticated_owner(app_modu
     app_module.storage.private_snapshot_url.assert_called_once_with("owned.jpg", 1)
 
 
-def test_legacy_cleanup_removes_only_expired_generated_images(owned_database, tmp_path):
+def test_legacy_cleanup_removes_only_expired_generated_images(owned_database, tmp_path):  # [TC_HIS_025]
     names = ["video_old.jpg", "periodic_old.jpg", "event_old.jpg", "best.pt", "unrelated.jpg", "event_fresh.jpg"]
     for name in names:
         file = tmp_path / name
@@ -180,7 +180,7 @@ def test_legacy_cleanup_removes_only_expired_generated_images(owned_database, tm
     assert {file.name for file in tmp_path.iterdir()} == {"best.pt", "unrelated.jpg", "event_fresh.jpg", "event_owned.jpg"}
 
 
-def test_bot_link_retries_local_upload_and_lasts_one_hour(owned_database, tmp_path):
+def test_bot_link_retries_local_upload_and_lasts_one_hour(owned_database, tmp_path):  # [TC_NOTIF_034]
     evidence.register("retry.jpg", 1, "camera", "1")
     (tmp_path / "retry.jpg").write_bytes(b"jpeg")
     store = Mock()
@@ -194,7 +194,7 @@ def test_bot_link_retries_local_upload_and_lasts_one_hour(owned_database, tmp_pa
     assert store.snapshot_url.call_args.kwargs["expires_in"] == 3600
 
 
-def test_bot_link_never_outlives_retention(owned_database):
+def test_bot_link_never_outlives_retention(owned_database):  # [TC_NOTIF_035]
     evidence.register("ending.jpg", 1, "camera", "1")
     row = evidence.find("ending.jpg")
     store = Mock()
@@ -205,7 +205,7 @@ def test_bot_link_never_outlives_retention(owned_database):
         assert store.snapshot_url.call_args.kwargs["expires_in"] == 90
 
 
-def test_zalo_sends_one_hour_image_link():
+def test_zalo_sends_one_hour_image_link():  # [TC_NOTIF_036]
     from app.notifications import service as notification
     url = "https://storage.example/image?signature=abc&expires=3600"
     with patch.object(storage, "snapshot_public_url", return_value=url) as sign, \
@@ -217,7 +217,7 @@ def test_zalo_sends_one_hour_image_link():
     assert "1 tiếng" in send.call_args.args[2]["text"]
 
 
-def test_snapshot_public_url_edge_cases_and_fallback_failures(owned_database, tmp_path):
+def test_snapshot_public_url_edge_cases_and_fallback_failures(owned_database, tmp_path):  # [TC_HIS_026]
     # 1. No S3_ENDPOINT configured -> returns None immediately
     evidence.register("local_only.jpg", 1, "camera", "1")
     with patch.object(storage, "S3_ENDPOINT", ""):

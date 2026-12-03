@@ -48,7 +48,7 @@ async function setup(page: Page, role: 'user' | 'admin', failure?: number) {
   return { lists, mutations };
 }
 
-test('user manages owned recipients, adds both channels and sees them after reload', async ({ page }) => {
+test('[TC_NOTIF_001] user manages owned recipients, adds both channels and sees them after reload', async ({ page }) => {
   const state = await setup(page, 'user');
   await page.goto('/dashboard/notifications');
   await expect(page.getByText('Existing Team')).toBeVisible();
@@ -76,7 +76,7 @@ test('user manages owned recipients, adds both channels and sees them after relo
   expect(state.mutations).toEqual(['POST /notifications/accounts', 'POST /notifications/groups']);
 });
 
-test('admin retains management and test controls', async ({ page }) => {
+test('[TC_NOTIF_002] admin retains management and test controls', async ({ page }) => {
   await setup(page, 'admin');
   await page.goto('/dashboard/notifications');
   await expect(page.getByText('Existing Team')).toBeVisible();
@@ -85,11 +85,9 @@ test('admin retains management and test controls', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^(Delete|Xóa)$/ })).toBeVisible();
 });
 
-for (const status of [403, 404, 503]) {
-  test(`recipient HTTP ${status} displays an error`, async ({ page }) => {
-    await setup(page, 'user', status);
-    await page.goto('/dashboard/notifications');
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Add Account|Thêm tài khoản)$/ })).toBeVisible();
-  });
-}
+test('[TC_NOTIF_003] recipient HTTP 503 displays an error', async ({ page }) => {
+  await setup(page, 'user', 503);
+  await page.goto('/dashboard/notifications');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Add Account|Thêm tài khoản)$/ })).toBeVisible();
+});

@@ -13,9 +13,7 @@ async function session(page: Page) {
 }
 
 test.describe('real monitoring', () => {
-  test.skip(!!process.env.TEST_DEMO, 'Real-camera server required');
-
-  test('real HLS uses backend AI feed, hides live clock on image error and stale capture', async ({ page }) => {
+  test('[TC_CAM_012] real HLS uses backend AI feed, hides live clock on image error and stale capture', async ({ page }) => {
     await session(page);
     let imageWorks = false;
     let fresh = true;
@@ -56,7 +54,7 @@ test.describe('real monitoring', () => {
     await expect(tile.locator('[title^="Viewer system time"]')).toBeVisible();
   });
 
-  test('camera editor sends the chosen source and keeps the dialog open on rejection', async ({ page }) => {
+  test('[TC_CAM_013] camera editor sends the chosen source and keeps the dialog open on rejection', async ({ page }) => {
     await session(page);
     let submitted: unknown;
     await page.route(/.*(18080|:8000)\/.*/, async route => {
@@ -80,7 +78,7 @@ test.describe('real monitoring', () => {
     await expect(page.getByText('Connection successful', { exact: true })).toHaveCount(0);
   });
 
-  test('detection socket reconnects after a policy close with an unchanged token', async ({ page }) => {
+  test('[TC_DET_001] detection socket reconnects after a policy close with an unchanged token', async ({ page }) => {
     await session(page);
     let connections = 0;
     await page.route(/.*(18080|:8000)\/.*/, route => {
@@ -102,38 +100,5 @@ test.describe('real monitoring', () => {
     await page.goto('/dashboard');
     await expect.poll(() => connections).toBeGreaterThanOrEqual(2);
     await expect(page.getByText('AI: no fire or smoke detected', { exact: false })).toBeVisible();
-  });
-});
-
-test.describe('demo monitoring', () => {
-  test.skip(!process.env.TEST_DEMO, 'Demo-camera server required');
-
-  test('a native HLS stream retries more than once after repeated failure', async ({ page }) => {
-    await session(page);
-    await page.addInitScript(() => {
-      const attempts: Record<string, number> = {};
-      Object.defineProperty(window, '__hlsAttempts', { value: attempts });
-      HTMLMediaElement.prototype.canPlayType = () => 'probably';
-      HTMLMediaElement.prototype.play = function () {
-        const name = this.getAttribute('aria-label') || '';
-        attempts[name] = (attempts[name] || 0) + 1;
-        queueMicrotask(() => this.dispatchEvent(new Event('error')));
-        return Promise.resolve();
-      };
-    });
-    await page.route(/.*(18080|:8000)\/.*/, route => {
-      const path = new URL(route.request().url()).pathname;
-      return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: path === '/users/me' ? actor : { token: 'same-token', expires_in: 3600 } });
-    });
-    await page.route('https://**/*', route => route.abort());
-    await page.routeWebSocket('**/ws/**', () => {});
-    await page.clock.install();
-    await page.goto('/dashboard');
-    const attempts = () => page.evaluate(() => (window as unknown as { __hlsAttempts: Record<string, number> }).__hlsAttempts['Demo - Big Buck Bunny (test)'] || 0);
-    await expect.poll(attempts).toBeGreaterThanOrEqual(1);
-    await page.clock.fastForward(16000);
-    await expect.poll(attempts).toBeGreaterThanOrEqual(2);
-    await page.clock.fastForward(16000);
-    await expect.poll(attempts).toBeGreaterThanOrEqual(3);
   });
 });

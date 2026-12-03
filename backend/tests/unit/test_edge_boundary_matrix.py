@@ -63,7 +63,7 @@ def _insert_user(engine, *, username, email, password="Password123", is_active=1
         return res.lastrowid
 
 
-def test_signup_boundary_and_special_inputs(boundary_db):
+def test_signup_boundary_and_special_inputs(boundary_db):  # [TC_REG_025]
     client = boundary_db.client
     # Empty, whitespace, Unicode, SQLi/XSS usernames -> 400; 256 chars -> 422
     for bad_username in ("", "   ", "người1", "admin'--", "<script>alert(1)</script>"):
@@ -94,7 +94,7 @@ def test_signup_boundary_and_special_inputs(boundary_db):
         assert ok_res.status_code == 200
 
 
-def test_otp_and_resend_boundary_and_error_recovery(boundary_db):
+def test_otp_and_resend_boundary_and_error_recovery(boundary_db):  # [TC_OTP_009]
     client = boundary_db.client
     _insert_user(boundary_db.engine, username="otpuser", email="otpuser@gmail.com",
                  is_active=0, otp="654321", otp_expires_at=otp_expiry(), otp_attempts=0)
@@ -131,7 +131,7 @@ def test_otp_and_resend_boundary_and_error_recovery(boundary_db):
     assert client.post("/auth/verify-otp", json={"email": "  OTPUser@GMAIL.com ", "otp": "654321"}).status_code == 200
 
 
-def test_reset_password_expiry_lockout_and_invalid_password_boundaries(boundary_db):
+def test_reset_password_expiry_lockout_and_invalid_password_boundaries(boundary_db):  # [TC_RST_021]
     client = boundary_db.client
     expired_ts = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     _insert_user(boundary_db.engine, username="expreset", email="expreset@gmail.com",
@@ -155,7 +155,7 @@ def test_reset_password_expiry_lockout_and_invalid_password_boundaries(boundary_
     assert client.post("/auth/verify-reset-otp", json={"email": "expreset@gmail.com", "otp": "000000"}).status_code == 429
 
 
-def test_stream_and_snapshot_token_boundaries():
+def test_stream_and_snapshot_token_boundaries():  # [TC_DET_005]
     user = SimpleNamespace(id=1, username="streamuser", hashed_password="pw", is_blocked=False, is_active=True, role="user")
     db = Mock()
     db.execute.return_value.fetchone.return_value = {
@@ -191,7 +191,7 @@ def test_stream_and_snapshot_token_boundaries():
         assert expired_snap.value.status_code == 401
 
 
-def test_change_password_and_admin_update_user_boundaries(boundary_db):
+def test_change_password_and_admin_update_user_boundaries(boundary_db):  # [TC_PRO_019]
     admin_id = _insert_user(boundary_db.engine, username="admin1", email="admin1@gmail.com", role="admin", is_active=1)
     pending_id = _insert_user(boundary_db.engine, username="pend1", email="pend1@gmail.com", role="user", is_active=0)
     actor = SimpleNamespace(id=admin_id, username="admin1", email="admin1@gmail.com",
@@ -218,7 +218,7 @@ def test_change_password_and_admin_update_user_boundaries(boundary_db):
     assert client.put(f"/users/{pending_id}", json={"status": "active"}).status_code == 409
 
 
-def test_camera_schema_and_detection_rules_edge_boundaries():
+def test_camera_schema_and_detection_rules_edge_boundaries():  # [TC_CAM_072]
     assert normalize_source("00") == "0"
     assert normalize_source("063") == "63"
     exact_2048 = "https://camera.local/" + "a" * (2048 - len("https://camera.local/"))
@@ -248,7 +248,7 @@ def test_camera_schema_and_detection_rules_edge_boundaries():
     assert streak["fire"] == 0
 
 
-def test_history_and_status_http_boundaries(boundary_db):
+def test_history_and_status_http_boundaries(boundary_db):  # [TC_HIS_013]
     uid1 = _insert_user(boundary_db.engine, username="evowner1", email="ev1@gmail.com")
     uid2 = _insert_user(boundary_db.engine, username="evowner2", email="ev2@gmail.com")
     with boundary_db.engine.begin() as conn:

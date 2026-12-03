@@ -42,43 +42,43 @@ class AdminProfileTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
 
-    def test_login_returns_real_admin_role(self):
+    def test_login_returns_real_admin_role(self):  # [TC_LOGIN_029]
         response = self.client.get("/auth/login")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["role"], "admin")
         self.assertEqual(response.json()["email"], self.actor.email)
         self.assertNotIn("hashed_password", response.json())
 
-    def test_login_preserves_standard_user_role(self):
+    def test_login_preserves_standard_user_role(self):  # [TC_LOGIN_028]
         self.actor.role = "user"
         self.assertEqual(self.client.get("/auth/login").json()["role"], "user")
 
-    def test_admin_reads_real_history_with_bounded_pagination(self):
+    def test_admin_reads_real_history_with_bounded_pagination(self):  # [TC_PRO_008]
         response = self.client.get("/audit-log?limit=9999&offset=-3")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["logs"][0]["action"], "user.update")
         self.assertEqual(self.connection.execute.call_args.args[1], [1, 500, 0])
         self.connection.close.assert_called_once()
 
-    def test_standard_user_cannot_read_audit_history(self):
+    def test_standard_user_cannot_read_audit_history(self):  # [TC_AUD_008]
         self.actor.role = "user"
         self.assertEqual(self.client.get("/audit-log").status_code, 403)
         self.connection.execute.assert_not_called()
 
-    def test_logged_out_user_cannot_read_audit_history(self):
+    def test_logged_out_user_cannot_read_audit_history(self):  # [TC_AUD_007]
         def unauthenticated():
             raise HTTPException(status_code=401, detail="Not authenticated")
         self.app.dependency_overrides[get_current_user] = unauthenticated
         self.assertEqual(self.client.get("/audit-log").status_code, 401)
         self.connection.execute.assert_not_called()
 
-    def test_connection_closes_when_audit_query_fails(self):
+    def test_connection_closes_when_audit_query_fails(self):  # [TC_PRO_009]
         self.connection.execute.side_effect = RuntimeError("database unavailable")
         with self.assertRaisesRegex(RuntimeError, "database unavailable"):
             self.client.get("/audit-log")
         self.connection.close.assert_called_once()
 
-    def test_profile_accepts_admin_with_assigned_email(self):
+    def test_profile_accepts_admin_with_assigned_email(self):  # [TC_PRO_010]
         profile = User.model_validate(self.actor, from_attributes=True)
         self.assertEqual(profile.role, "admin")
         self.assertEqual(profile.email, "admin@example.com")
@@ -115,7 +115,7 @@ class UserProfileApiTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
 
-    def test_read_users_me_returns_profile_fields(self):
+    def test_read_users_me_returns_profile_fields(self):  # [TC_PRO_015]
         res = self.client.get("/users/me")
         self.assertEqual(res.status_code, 200)
         data = res.json()
@@ -124,7 +124,7 @@ class UserProfileApiTests(unittest.TestCase):
         self.assertEqual(data["phone"], "0912345678")
         self.assertEqual(data["avatarUrl"], "https://example.com/avatar.png")
 
-    def test_update_users_me_updates_db_and_returns_updated(self):
+    def test_update_users_me_updates_db_and_returns_updated(self):  # [TC_PRO_018]
         res = self.client.put("/users/me", json={
             "fullName": "Vy Updated",
             "phone": "0987654321",
@@ -137,13 +137,13 @@ class UserProfileApiTests(unittest.TestCase):
         self.mock_db.execute.assert_called_once()
         self.mock_db.commit.assert_called_once()
 
-    def test_update_users_me_rejects_invalid_phone(self):
+    def test_update_users_me_rejects_invalid_phone(self):  # [TC_PRO_017]
         for bad_phone in ("123", "12345678", "091234567890", "091-234-5678", "٠١٢٣٤٥٦٧٨٩"):
             res = self.client.put("/users/me", json={"phone": bad_phone})
             self.assertEqual(res.status_code, 400, f"Expected 400 for {bad_phone!r}")
             self.assertIn("Số điện thoại không hợp lệ", res.json()["detail"])
 
-    def test_update_users_me_clears_blank_whitespace_phone_and_accepts_boundaries(self):
+    def test_update_users_me_clears_blank_whitespace_phone_and_accepts_boundaries(self):  # [TC_PRO_016]
         res_blank = self.client.put("/users/me", json={"phone": "   "})
         self.assertEqual(res_blank.status_code, 200)
         self.assertEqual(res_blank.json()["phone"], "")
@@ -153,7 +153,7 @@ class UserProfileApiTests(unittest.TestCase):
             self.assertEqual(res_ok.status_code, 200)
             self.assertEqual(res_ok.json()["phone"], ok_phone)
 
-    def test_change_password_rejects_wrong_current_password(self):
+    def test_change_password_rejects_wrong_current_password(self):  # [TC_PRO_013]
         res = self.client.post("/users/change-password", json={
             "currentPassword": "WrongPassword999",
             "newPassword": "BrandNewPassword123"
@@ -161,7 +161,7 @@ class UserProfileApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("Mật khẩu hiện tại không chính xác", res.json()["detail"])
 
-    def test_change_password_rejects_identical_password(self):
+    def test_change_password_rejects_identical_password(self):  # [TC_PRO_011]
         res = self.client.post("/users/change-password", json={
             "currentPassword": "OldPassword123",
             "newPassword": "OldPassword123"
@@ -169,7 +169,7 @@ class UserProfileApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("không được trùng mật khẩu cũ", res.json()["detail"])
 
-    def test_change_password_rejects_short_password(self):
+    def test_change_password_rejects_short_password(self):  # [TC_PRO_012]
         res = self.client.post("/users/change-password", json={
             "currentPassword": "OldPassword123",
             "newPassword": "short"
@@ -177,7 +177,7 @@ class UserProfileApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("at least 8 characters", res.json()["detail"])
 
-    def test_change_password_success_hashes_and_commits(self):
+    def test_change_password_success_hashes_and_commits(self):  # [TC_PRO_014]
         res = self.client.post("/users/change-password", json={
             "currentPassword": "OldPassword123",
             "newPassword": "NewValidPassword123"
@@ -237,7 +237,7 @@ class AdminUsersManagementTests(unittest.TestCase):
             p.stop()
         self.engine.dispose()
 
-    def test_list_users_requires_admin_and_formats_status(self):
+    def test_list_users_requires_admin_and_formats_status(self):  # [TC_USR_005]
         self.actor.role = "user"
         self.assertEqual(self.client.get("/users").status_code, 403)
         self.actor.role = "admin"
@@ -246,7 +246,7 @@ class AdminUsersManagementTests(unittest.TestCase):
         statuses = {u["username"]: u["status"] for u in res.json()["users"]}
         self.assertEqual(statuses, {"boss": "active", "member": "active", "pending": "pending"})
 
-    def test_update_user_guards_self_last_admin_unverified_and_missing(self):
+    def test_update_user_guards_self_last_admin_unverified_and_missing(self):  # [TC_USR_006]
         self.assertEqual(self.client.put("/users/999", json={"role": "admin"}).status_code, 404)
         self.assertEqual(self.client.put("/users/1", json={"role": "user"}).status_code, 403)
         self.assertEqual(self.client.put("/users/1", json={"status": "blocked"}).status_code, 403)

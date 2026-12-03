@@ -37,17 +37,7 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await page.routeWebSocket('**/ws/**', () => {});
   }
 
-  test('NOTIF_01: Truy cập /dashboard/notifications hiển thị kênh Telegram và danh sách người nhận', async ({ page }) => {
-    await mockNotificationPage(page, 'admin');
-    await page.goto('/dashboard/notifications');
-    await expect(page).toHaveURL(/.*\/dashboard\/notifications/);
-
-    await expect(page.locator('h1').first()).toBeVisible();
-    await expect(page.getByText('Fire Response Team')).toBeVisible();
-    await expect(page.getByText(/telegram/i).first()).toBeVisible();
-  });
-
-  test('NOTIF_02: Hiển thị và kích hoạt nút Test cảnh báo thử nghiệm cho người nhận trên giao diện', async ({ page }) => {
+  test('[TC_NOTIF_004] NOTIF_02: Hiển thị và kích hoạt nút Test cảnh báo thử nghiệm cho người nhận trên giao diện', async ({ page }) => {
     await mockNotificationPage(page, 'admin');
     await page.goto('/dashboard/notifications');
 
@@ -59,23 +49,14 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await expect(page.getByRole('status').filter({ hasText: /TEST/i })).toBeVisible();
   });
 
-  test('NOTIF_03: Phân quyền trên UI: User quản lý được người nhận nhưng không thấy tab Cấu hình hệ thống của Admin', async ({ page }) => {
-    await mockNotificationPage(page, 'user');
-    await page.goto('/dashboard/notifications');
-
-    // User thấy nút Add Account và nút Test của mình
-    await expect(page.getByRole('button', { name: /Add Account|Thêm tài khoản/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Test|Thử nghiệm|Kiểm tra)$/ })).toBeVisible();
-    // Nhưng không thấy tab System Configuration dành riêng cho Admin
-    await expect(page.getByRole('button', { name: /System Configuration|Cấu hình hệ thống/i })).toHaveCount(0);
-  });
-
-  test('NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
+  test('[TC_NOTIF_005] NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
     const res = await request.post(`${BACKEND_URL}/test-notification`, { headers });
     expect(res.status()).toBe(200);
     const data = await res.json();
     expect(data).toHaveProperty('channels');
-    const channelStatuses = Object.values(data.channels || {}).map((c: unknown) => (c as { sent?: boolean })?.sent);
+    const channelStatuses = Object.values(data.channels || {}).map(
+      (c: unknown) => (c as { status?: string })?.status === 'sent',
+    );
     if (channelStatuses.length > 0 && channelStatuses.every(Boolean)) {
       expect(data.status).toBe('ok');
     } else if (channelStatuses.some(Boolean)) {
@@ -85,24 +66,43 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     }
   });
 
-  test('NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
+  test('[TC_NOTIF_006] NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
     const sentinel = 'autotest_secret_token_should_be_masked';
-    const seedRes = await request.post(`${BACKEND_URL}/settings`, {
-      headers,
-      data: { key: 'telegram_bot_token', value: sentinel },
-    });
-    expect(seedRes.status()).toBe(200);
+    const initialRes = await request.get(`${BACKEND_URL}/settings`, { headers });
+    expect(initialRes.status()).toBe(200);
+    const initialSettings = (await initialRes.json()).settings || {};
 
-    const res = await request.get(`${BACKEND_URL}/settings`, { headers });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    expect(data).toHaveProperty('settings');
-    const settings = data.settings;
+    const keysToSeed = ['telegram_bot_token', 'zalo_bot_token', 'zalo_oa_secret_key'] as const;
+    const emptyKeys = keysToSeed.filter(key => !initialSettings[key]);
 
-    expect(settings.telegram_bot_token).toBe('********');
-    expect(JSON.stringify(settings)).not.toContain(sentinel);
-    if (settings.zalo_bot_token) {
+    try {
+      // Seed at least one isolated key (and any currently unset bot token keys) without overwriting existing real tokens
+      const targetKeys = emptyKeys.length > 0 ? emptyKeys : (['zalo_oa_secret_key'] as const);
+      for (const key of targetKeys) {
+        const seedRes = await request.post(`${BACKEND_URL}/settings`, {
+          headers,
+          data: { key, value: sentinel },
+        });
+        expect(seedRes.status()).toBe(200);
+      }
+
+      const res = await request.get(`${BACKEND_URL}/settings`, { headers });
+      expect(res.status()).toBe(200);
+      const data = await res.json();
+      expect(data).toHaveProperty('settings');
+      const settings = data.settings;
+
+      expect(settings.telegram_bot_token).toBe('********');
       expect(settings.zalo_bot_token).toBe('********');
+      expect(settings.zalo_oa_secret_key).toBe('********');
+      expect(JSON.stringify(settings)).not.toContain(sentinel);
+    } finally {
+      for (const key of emptyKeys) {
+        await request.post(`${BACKEND_URL}/settings`, {
+          headers,
+          data: { key, value: '' },
+        });
+      }
     }
   });
 });

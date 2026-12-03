@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Run against a dedicated frontend on 18030, API origin 18080; no live backend.
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
-test('history reaches old records, resets filtered pages and persists status contract', async ({ page }) => {
+test('[TC_HIS_008] history reaches old records, resets filtered pages and persists status contract', async ({ page }) => {
   const actor = { id: 1, username: 'reviewer', email: 'test@example.com', role: 'admin', is_active: true };
   await page.addInitScript(user => {
     sessionStorage.setItem('auth_header', 'Basic dGVzdDp0ZXN0');
@@ -52,7 +52,7 @@ test('history reaches old records, resets filtered pages and persists status con
   await expect(page.getByRole('button', { name: /^(Confirm|Xác nhận)$/ })).toHaveCount(0);
 });
 
-test('camera image retries even when refreshed token remains the same', async ({ page }) => {
+test('[TC_CAM_020] camera image retries even when refreshed token remains the same', async ({ page }) => {
   const actor = { id: 1, username: 'reviewer', email: 'test@example.com', role: 'admin', is_active: true };
   await page.addInitScript(user => {
     sessionStorage.setItem('auth_header', 'Basic dGVzdDp0ZXN0');
