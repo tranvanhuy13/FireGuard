@@ -3,8 +3,8 @@ from datetime import datetime
 from app.db.engine import check_database, get_connection
 
 DEFAULTS = {
-    "ai_confidence_threshold": "0.25", "ai_persistence_frames": "2",
-    "ai_cooldown_seconds": "5", "alarm_sound_enabled": "true",
+    "fire_threshold": "50", "smoke_threshold": "30",
+    "persistence": "2", "cooldown": "15", "alarm_sound_enabled": "true",
     "email_enabled": "false", "telegram_enabled": "false",
 }
 

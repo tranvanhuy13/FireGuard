@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
+
 test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () => {
   const savedUpdates: Array<{ key: string; value: string }> = [];
 
@@ -24,7 +26,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
         return route.fulfill({
           status: 200,
           headers,
-          json: { settings: { fire_threshold: '75', smoke_threshold: '70', persistence: '5', cooldown: '60' } },
+          json: { settings: { fire_threshold: '75', smoke_threshold: '70', persistence: '5', cooldown: '60', ai_confidence_threshold: '.25', ai_cooldown_seconds: '30', unrelated_setting: 'keep', telegram_bot_token: '********' } },
         });
       }
       if (url.pathname === '/settings' && method === 'POST') {
@@ -65,7 +67,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(page.getByText(/Warning: Values are too high or low/i)).toBeVisible();
   });
 
-  test('CFG_03: Khôi phục cấu hình mặc định khi nhấn Restore Defaults đưa giá trị slider về 75%', async ({ page }) => {
+  test('CFG_03: Khôi phục cấu hình mặc định khi nhấn Restore Defaults đưa giá trị slider về 50%', async ({ page }) => {
     await page.goto('/dashboard/ai-settings');
     const firstSlider = page.locator('input[type="range"]').first();
     await firstSlider.fill('90');
@@ -73,7 +75,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
 
     const restoreBtn = page.getByRole('button', { name: /Restore|Mặc định/i });
     await restoreBtn.click();
-    await expect(firstSlider).toHaveValue('75');
+    await expect(firstSlider).toHaveValue('50');
   });
 
   test('CFG_04: Lưu cấu hình thành công khi nhấn Save Settings gửi đủ 4 tham số và hiển thị dialog xác nhận', async ({ page }) => {
@@ -117,4 +119,20 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(saveBtn).toBeEnabled();
     await expect(page.getByText('You have unsaved changes.')).toBeVisible();
   });
+  test('bot modal has only notification tabs and never saves AI settings', async ({ page }) => {
+    await page.goto('/dashboard/notifications');
+    await page.getByRole('button', { name: /System Config/i }).click();
+    await page.getByRole('button', { name: 'Open bot settings', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'System Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI Settings', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Zalo', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /Telegram Notifications/i }).click();
+    await expect(page.locator('input[name="telegram_bot_token"]')).toHaveValue('********');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => savedUpdates.length).toBe(5);
+    expect(savedUpdates.map(update => update.key).sort()).toEqual([
+      'public_base_url', 'telegram_bot_token', 'telegram_enabled', 'zalo_bot_token', 'zalo_enabled',
+    ]);
+  });
+
 });

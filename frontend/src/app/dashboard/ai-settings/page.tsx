@@ -8,10 +8,10 @@ import { AlertTriangle, RotateCcw, Save } from 'lucide-react';
 import { API_URL } from '@/config';
 
 const DEFAULT_SETTINGS = {
-  fireThreshold: 75,
-  smokeThreshold: 70,
-  persistence: 5,
-  cooldown: 60
+  fireThreshold: 50,
+  smokeThreshold: 30,
+  persistence: 2,
+  cooldown: 15
 };
 
 export default function AiSettingsPage() {

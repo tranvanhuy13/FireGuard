@@ -67,7 +67,7 @@ The AI settings page and both inference paths use:
 | `persistence` | 1–30 analyzed frames | Consecutive observations before confirmation |
 | `cooldown` | 0–3600 seconds | Minimum interval between alarms for each class on each camera |
 
-Existing `ai_confidence_threshold`, `ai_persistence_frames`, and `ai_cooldown_seconds` provide fallbacks when the newer settings are absent. `GET /settings` exposes effective values so the controls match the backend. Invalid numeric updates are rejected. A high-confidence box still obeys confirmation. Multiple boxes of one class count once per frame; fire and smoke confirmation/cooldowns are independent. Missing detections reset that class's streak. Changes take effect on subsequent analyzed frames.
+The AI Settings page is the only AI configuration UI; the bot modal configures Zalo/Telegram only. Runtime and fresh-install defaults are fire 50%, smoke 30%, persistence 2 frames and cooldown 15 seconds. Migration `0008_retire_legacy_ai` preserves existing canonical values, fills missing canonical keys from the former effective legacy values, then removes the three retired `ai_*` keys. Apply `python -m alembic upgrade head` before starting the updated backend; stop older workers first so they cannot recreate retired keys. The API rejects writes to retired keys. `GET /settings` exposes effective values so the controls match the backend. Invalid numeric updates are rejected. A high-confidence box still obeys confirmation. Multiple boxes of one class count once per frame; fire and smoke confirmation/cooldowns are independent. Missing detections reset that class's streak. Changes take effect on subsequent analyzed frames.
 
 ## Verification
 
