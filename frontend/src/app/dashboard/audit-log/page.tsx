@@ -85,11 +85,12 @@ function AuditLogContent() {
     [n.actions, realActionOptions],
   );
 
+  // Map an exact localized action label back to its raw backend code so partial keywords still match username/target/detail.
   const resolveSearchTerm = useCallback((text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return '';
     const query = normalizeSearchText(trimmed);
-    const matches = knownActionCodes.filter(code => normalizeSearchText(translateAction(code)).includes(query));
+    const matches = knownActionCodes.filter(code => normalizeSearchText(translateAction(code)) === query);
     return matches.length === 1 ? matches[0] : text;
   }, [knownActionCodes, translateAction]);
 
