@@ -450,7 +450,9 @@ export const vi = {
     save: "Lưu",
     testSent: "Đã gửi thông báo kiểm tra!",
     saved: "Đã lưu cài đặt!",
-    telegramHelp: "1. Tạo bot qua @BotFather và lấy Token.\n2. Thêm bot vào nhóm hoặc bắt đầu trò chuyện.\n3. Lấy Chat ID qua @userinfobot.",
+    zaloHelp: "Tạo bot tại bot.zapps.me và nhập Bot Token tại đây.",
+    telegramHelp: "Tạo bot qua @BotFather và nhập Bot Token tại đây.",
+    recipientHelp: "Quản lý Chat ID tại Tài khoản nhận tin / Nhóm nhận tin trong trang Thông báo.",
   },
   common: {
     loading: "Hệ thống đang khởi động...",

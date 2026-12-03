@@ -13,6 +13,10 @@ admin-managed, with environment overrides taking precedence. Enable each require
 bot globally, then add and activate recipients while signed into each account.
 Recipient switches never enable a shared bot implicitly.
 
+The admin bot settings dialog contains Bot Token and enabled controls for Zalo
+and Telegram. Chat ID inputs are available only in the recipient account/group
+forms on the Notifications page; the bot dialog does not load or save Chat IDs.
+
 ## Docker / Render
 
 The backend Dockerfile copies the Alembic migrations and runs

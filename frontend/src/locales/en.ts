@@ -450,7 +450,9 @@ export const en = {
     save: "Save",
     testSent: "Test notification sent!",
     saved: "Settings saved!",
-    telegramHelp: "1. Create a bot via @BotFather and get Token.\n2. Add bot to a group or start chat.\n3. Get Chat ID via @userinfobot.",
+    zaloHelp: "Create a bot at bot.zapps.me and enter its Bot Token here.",
+    telegramHelp: "Create a bot via @BotFather and enter its Bot Token here.",
+    recipientHelp: "Manage Chat IDs under Recipient Accounts / Notification Groups on the Notifications page.",
   },
   common: {
     loading: "System Starting...",

@@ -40,13 +40,11 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     // Zalo
     zalo_enabled: "false",
     zalo_bot_token: "",
-    zalo_chat_id: "",
     public_base_url: "",
 
     // Telegram
     telegram_enabled: "false",
     telegram_bot_token: "",
-    telegram_chat_id: "",
   });
 
   useEffect(() => {
@@ -84,7 +82,6 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     try {
       // Save only the bot fields owned by this modal.
       for (const [key, value] of Object.entries(settings)) {
-        if (key === "zalo_chat_id" || key === "telegram_chat_id") continue;
         const channel = key.startsWith("zalo_") ? "zalo" : key.startsWith("telegram_") ? "telegram" : null;
         if (channel && ["environment", "recipients"].includes(notificationStatus[channel]?.source[key.slice(channel.length + 1)])) continue;
         const res = await authFetch(`${API_URL}/settings`, {
@@ -205,9 +202,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                   </div>
 
                   <div className="bg-sky-500/10 p-3 rounded text-xs text-sky-300 mb-4 whitespace-pre-line">
-                    {
-                      "1. Create a bot at bot.zapps.me and copy its Bot Token.\n2. Open Zalo and send any message to your bot.\n3. Get your Chat ID from the bot's getUpdates (message.chat.id) and paste it below."
-                    }
+                    {t.settings.zaloHelp}
                   </div>
 
                   <div className="space-y-2">
@@ -225,26 +220,10 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-xs text-gray-500 uppercase">
-                      Chat ID
-                    </label>
-                    <input
-                      type="text"
-                      name="zalo_chat_id"
-                      disabled
-                      value={settings.zalo_chat_id}
-                      title={language === "vi" ? "Quản lý người nhận trong trang Thông báo" : "Manage recipients on the Notifications page"}
-                      onChange={handleChange}
-                      className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-sky-500 outline-none"
-                    />
-                  </div>
 
                   <p className="text-xs text-gray-500">
                     {botStateLabel("zalo")}{". "}
-                    {notificationStatus.zalo?.source.chat_id === "recipients" && (language === "vi"
-                      ? "Chat ID được quản lý tại Notification Accounts/Groups. "
-                      : "Chat IDs are managed under Notification Accounts/Groups. ")}
+                    {t.settings.recipientHelp}{" "}
                     {notificationStatus.zalo && (language === "vi"
                       ? `Cấu hình: ${notificationStatus.zalo.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend. `
                       : `Credentials: ${notificationStatus.zalo.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend. `)}
@@ -292,25 +271,9 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-xs text-gray-500 uppercase">
-                      {t.settings.chatId}
-                    </label>
-                    <input
-                      type="text"
-                      name="telegram_chat_id"
-                      disabled
-                      value={settings.telegram_chat_id}
-                      title={language === "vi" ? "Quản lý người nhận trong trang Thông báo" : "Manage recipients on the Notifications page"}
-                      onChange={handleChange}
-                      className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                    />
-                  </div>
                   {notificationStatus.telegram && <p className="text-xs text-gray-500">
                     {botStateLabel("telegram")}{". "}
-                    {notificationStatus.telegram.source.chat_id === "recipients" && (language === "vi"
-                      ? "Chat ID được quản lý tại Notification Accounts/Groups. "
-                      : "Chat IDs are managed under Notification Accounts/Groups. ")}
+                    {t.settings.recipientHelp}{" "}
                     {language === "vi"
                       ? `Cấu hình: ${notificationStatus.telegram.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend.`
                       : `Credentials: ${notificationStatus.telegram.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend.`}
