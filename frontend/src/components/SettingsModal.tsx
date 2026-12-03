@@ -32,9 +32,10 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     return language === "vi" ? "Đang bật — đủ thông tin cấu hình" : "Enabled — credentials configured";
   };
   const zaloStateLabel = botStateLabel("zalo");
-  const chatIdManagedHint = t.settings.chatIdManagedHint
+  const fillTabs = (text: string) => text
     .replace("{accounts}", t.notifications.tabAccounts)
     .replace("{groups}", t.notifications.tabGroups);
+  const chatIdManagedHint = fillTabs(t.settings.chatIdManagedHint);
   const [message, setMessage] = useState<{
     text: string;
     type: "success" | "error";
@@ -209,7 +210,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                   </div>
 
                   <div className="bg-sky-500/10 p-3 rounded text-xs text-sky-300 mb-4 whitespace-pre-line">
-                    {t.settings.zaloHelp}
+                    {fillTabs(t.settings.zaloHelp)}
                   </div>
 
                   <div className="space-y-2">

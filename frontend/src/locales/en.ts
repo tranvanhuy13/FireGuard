@@ -456,7 +456,7 @@ export const en = {
     testFailedPrefix: "Test failed: ",
     testConnectionFailed: "Test connection failed.",
     telegramHelp: "1. Create a bot via @BotFather and get Token.\n2. Add bot to a group or start chat.\n3. Get Chat ID via @userinfobot.",
-    zaloHelp: "1. Create a bot at bot.zapps.me and copy its Bot Token.\n2. Open Zalo and send any message to your bot.\n3. Get your Chat ID from the bot's getUpdates (message.chat.id) and paste it below.",
+    zaloHelp: "1. Create a bot at bot.zapps.me and copy its Bot Token.\n2. Open Zalo and send any message to your bot.\n3. Get your Chat ID from the bot's getUpdates (message.chat.id), then add it as a recipient under {accounts} or {groups} on the Notifications page.",
     zaloImageNote: "Zalo alerts include an expiring link to the event image in S3. If the image link is unavailable, the alert still arrives as text.",
     adminOnlyHint: "Only administrators can change settings. You can send a test notification below.",
     chatIdManagedHint: "Chat IDs are managed under {accounts} / {groups}.",
