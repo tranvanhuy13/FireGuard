@@ -13,11 +13,11 @@ interface SettingsModalProps {
 }
 
 const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, t } = useLanguage();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const canTest = isAdmin || user?.role === "user";
-  const [activeTab, setActiveTab] = useState<"zalo" | "telegram" | "ai">(
+  const [activeTab, setActiveTab] = useState<"zalo" | "telegram">(
     "zalo",
   );
   const [loading, setLoading] = useState(false);
@@ -47,11 +47,6 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     telegram_enabled: "false",
     telegram_bot_token: "",
     telegram_chat_id: "",
-
-    // Yapay Zeka (AI)
-    ai_confidence_threshold: "0.25",
-    ai_persistence_frames: "2",
-    ai_cooldown_seconds: "5",
   });
 
   useEffect(() => {
@@ -65,7 +60,9 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
       const res = await authFetch(`${API_URL}/settings`);
       if (res.ok) {
         const json = await res.json();
-        setSettings((prev) => ({ ...prev, ...json.settings }));
+        setSettings((prev) => Object.fromEntries(
+          Object.entries(prev).map(([key, value]) => [key, json.settings?.[key] ?? value]),
+        ) as typeof prev);
         setNotificationStatus(json.notification_status || {});
       }
     } catch (error) {
@@ -85,7 +82,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     setLoading(true);
     setMessage(null);
     try {
-      // Save all settings one by one
+      // Save only the bot fields owned by this modal.
       for (const [key, value] of Object.entries(settings)) {
         if (key === "zalo_chat_id" || key === "telegram_chat_id") continue;
         const channel = key.startsWith("zalo_") ? "zalo" : key.startsWith("telegram_") ? "telegram" : null;
@@ -174,12 +171,6 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                 className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "telegram" ? "bg-white/5 text-white border-b-2 border-blue-500" : "text-gray-400 hover:text-white"}`}
               >
                 {t.settings.telegramTab}
-              </button>
-              <button
-                onClick={() => setActiveTab("ai")}
-                className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "ai" ? "bg-white/5 text-white border-b-2 border-amber-500" : "text-gray-400 hover:text-white"}`}
-              >
-                AI Settings
               </button>
             </div>
 
@@ -324,80 +315,6 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       ? `Cấu hình: ${notificationStatus.telegram.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend.`
                       : `Credentials: ${notificationStatus.telegram.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend.`}
                   </p>}
-                </div>
-              )}
-
-              {activeTab === "ai" && (
-                <div className="space-y-5 animate-in slide-in-from-bottom-4 fade-in duration-200">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs text-gray-400 font-medium">
-                        AI Confidence Threshold
-                      </label>
-                      <span className="text-xs font-mono font-bold text-amber-400">
-                        %
-                        {Math.round(
-                          parseFloat(
-                            settings.ai_confidence_threshold || "0.25",
-                          ) * 100,
-                        )}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      name="ai_confidence_threshold"
-                      min="0.10"
-                      max="0.90"
-                      step="0.05"
-                      value={settings.ai_confidence_threshold}
-                      onChange={handleChange}
-                      className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
-                    />
-                    <div className="flex justify-between text-[10px] text-gray-500 font-medium">
-                      <span>10% (More Sensitive)</span>
-                      <span>90% (More Stable)</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 pt-2">
-                    <div className="space-y-2">
-                      <label className="text-xs text-gray-400 font-medium">
-                        Verification Frame Count (Persistence)
-                      </label>
-                      <input
-                        type="number"
-                        name="ai_persistence_frames"
-                        min="1"
-                        max="10"
-                        value={settings.ai_persistence_frames}
-                        onChange={handleChange}
-                        className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-amber-500 outline-none"
-                      />
-                      <p className="text-[10px] text-gray-500">
-                        Number of consecutive frames the object must be detected
-                        before triggering an alarm.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs text-gray-400 font-medium">
-                        Alarm Cooldown (Seconds)
-                      </label>
-                      <input
-                        type="number"
-                        name="ai_cooldown_seconds"
-                        min="1"
-                        max="300"
-                        value={settings.ai_cooldown_seconds}
-                        onChange={handleChange}
-                        className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-amber-500 outline-none"
-                      />
-                      <p className="text-[10px] text-gray-500">
-                        Minimum time in seconds between two consecutive event
-                        notifications for the same camera.
-                      </p>
-                    </div>
-                  </div>
                 </div>
               )}
             </div>

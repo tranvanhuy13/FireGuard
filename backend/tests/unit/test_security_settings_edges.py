@@ -123,20 +123,26 @@ class TestCorsOptions:
 
 class TestSettingsRoutes:
     @pytest.mark.parametrize("key,value", [
+        ("ai_persistence_frames", "1"), ("ai_persistence_frames", "30"),
+        ("ai_cooldown_seconds", "0"), ("ai_cooldown_seconds", "3600"),
+        ("ai_confidence_threshold", "0"), ("ai_confidence_threshold", "1"),
+        ("ai_confidence_threshold", "0.75"),
+    ])
+    def test_previously_valid_legacy_settings_are_rejected(self, key, value):
+        with patch("app.settings.routes.database.set_setting") as mock_set:
+            with pytest.raises(HTTPException) as exc:
+                save_setting(SettingsModel(key=key, value=value), current_user=SimpleNamespace(role="admin"))
+            assert exc.value.status_code == 400
+            mock_set.assert_not_called()
+
+    @pytest.mark.parametrize("key,value", [
         ("fire_threshold", "0"),
         ("fire_threshold", "100"),
         ("smoke_threshold", "50.5"),
         ("persistence", "1"),
         ("persistence", "30"),
-        ("ai_persistence_frames", "1"),
-        ("ai_persistence_frames", "30"),
         ("cooldown", "0"),
         ("cooldown", "3600"),
-        ("ai_cooldown_seconds", "0"),
-        ("ai_cooldown_seconds", "3600"),
-        ("ai_confidence_threshold", "0"),
-        ("ai_confidence_threshold", "1"),
-        ("ai_confidence_threshold", "0.75"),
     ])
     def test_save_setting_valid_boundaries(self, key, value):
         admin = SimpleNamespace(id=1, role="admin")
@@ -159,13 +165,8 @@ class TestSettingsRoutes:
         ("persistence", "31"),
         ("persistence", "-1"),
         ("persistence", "1.5"),
-        ("ai_persistence_frames", "2.5"),
         ("cooldown", "-1"),
         ("cooldown", "3601"),
-        ("ai_cooldown_seconds", "inf"),
-        ("ai_confidence_threshold", "-0.01"),
-        ("ai_confidence_threshold", "1.01"),
-        ("ai_confidence_threshold", "NaN"),
     ])
     def test_save_setting_invalid_boundaries_return_400(self, key, value):
         admin = SimpleNamespace(id=1, role="admin")

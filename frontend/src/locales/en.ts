@@ -494,6 +494,7 @@ export const en = {
       view: "View",
       name: "Name",
       source: "Source",
+      webcamPrefix: "Webcam",
       status: "Status",
       actions: "Actions",
       confirmTurnOffCamera: "Turning off this camera will stop fire detection on it. Are you sure?",

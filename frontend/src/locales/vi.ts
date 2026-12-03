@@ -494,6 +494,7 @@ export const vi = {
       view: "Xem",
       name: "Tên",
       source: "Nguồn",
+      webcamPrefix: "Webcam",
       status: "Trạng thái",
       actions: "Hành động",
       confirmTurnOffCamera: "Tắt camera sẽ ngừng phát hiện cháy ở camera này. Bạn có chắc không?",
