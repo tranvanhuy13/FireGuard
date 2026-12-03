@@ -199,7 +199,15 @@ function AuditLogContent() {
     if (isMockData) {
       return Object.keys(n.actions);
     }
-    return Array.from(new Set([...Object.keys(n.actions).filter(action => action.includes('.')), ...logs.map(l => l.action).filter(Boolean)])).sort();
+    const unemitted = new Set([
+      'notification.recipient.save',
+      'notification.recipient.delete',
+      'notification.recipient.test',
+    ]);
+    return Array.from(new Set([
+      ...Object.keys(n.actions).filter(action => action.includes('.') && !unemitted.has(action)),
+      ...logs.map(l => l.action).filter(Boolean),
+    ])).sort();
   }, [logs, n.actions]);
 
   const filteredLogs = useMemo(() => {
@@ -303,7 +311,7 @@ function AuditLogContent() {
     link.download = 'audit_log.csv';
     link.click();
     URL.revokeObjectURL(link.href);
-    } catch { setError(n.errors?.networkError || 'Export failed'); }
+    } catch { setError(n.errors?.networkError || n.errors?.exportFailed); }
     finally { setExporting(false); }
   };
 
@@ -342,8 +350,8 @@ function AuditLogContent() {
             </select>
           )}
 
-          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Từ ngày" />
-          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Đến ngày" />
+          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
+          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
 
           {(search || filterAction !== 'ALL' || (isMockData && filterResult !== 'ALL') || dateFrom || dateTo) && (
             <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
@@ -433,9 +441,9 @@ function AuditLogContent() {
             </select>
           </div>
           <div className="flex gap-1">
-            <button disabled={loading || page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">Previous</button>
-            <div className="px-3 py-1 text-sm text-slate-600 font-medium">Page {page} of {Math.max(1, Math.ceil(totalRows / rowsPerPage))}</div>
-            <button disabled={loading || page >= Math.ceil(totalRows / rowsPerPage)} onClick={() => setPage(page + 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">Next</button>
+            <button disabled={loading || page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">{n.previous}</button>
+            <div className="px-3 py-1 text-sm text-slate-600 font-medium">{n.pageOf.replace('{page}', String(page)).replace('{total}', String(Math.max(1, Math.ceil(totalRows / rowsPerPage))))}</div>
+            <button disabled={loading || page >= Math.ceil(totalRows / rowsPerPage)} onClick={() => setPage(page + 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">{n.next}</button>
           </div>
         </div>
       </div>
