@@ -5,11 +5,17 @@
 :root {
   --background: #ffffff;
   --foreground: #0B2540;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
 }
 
 .dark {
   --background: #0B132B;
   --foreground: #F8FAFC;
+  --scrollbar-track: #050505;
+  --scrollbar-thumb: #333333;
+  --scrollbar-thumb-hover: #555555;
 }
 
 @theme inline {
@@ -40,7 +46,7 @@ body {
 /* Custom Scrollbar - Global Override */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #333333 #050505;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 /* Webkit Browsers (Chrome, Edge, Safari) */
@@ -50,14 +56,14 @@ body {
 }
 
 *::-webkit-scrollbar-track {
-  background: #050505; 
+  background: var(--scrollbar-track);
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #333333; 
+  background: var(--scrollbar-thumb);
   border-radius: 10px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #555555; 
+  background: var(--scrollbar-thumb-hover);
 }
