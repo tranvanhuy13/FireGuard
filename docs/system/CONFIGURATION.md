@@ -24,6 +24,15 @@ database, even if their saved `is_active` is enabled. Enable them explicitly in
 the camera UI after backend startup. Network cameras retain their saved state.
 This startup policy does not rewrite camera records in the shared database.
 
+Network capture open/read operations time out after 5 seconds. Failed capture
+sessions retry after 10, 20, 40, then at most 60 seconds between attempts. The
+first failure is logged as a warning; repeated failures use debug logging.
+OpenCV may still emit its native timeout warning on each attempt. Disabling a
+camera, changing its source, or stopping it interrupts the retry wait. A received
+frame resets the backoff. If a source is unreachable, verify the device's current
+IP, camera streaming app, port and network access; retrying cannot restore an
+offline device.
+
 | Variable | Use/default |
 | --- | --- |
 | `MODEL_PATH` | YOLO weights; defaults to `best.pt` in the backend directory |

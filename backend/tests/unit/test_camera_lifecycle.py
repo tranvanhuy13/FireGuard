@@ -24,6 +24,61 @@ with module_mocks({'app.notifications.service': Mock(), 'app.storage.service': M
     spec.loader.exec_module(cm)
 
 
+class RetrySignal:
+    def __init__(self):
+        self.event = threading.Event()
+        self.waiting = threading.Event()
+
+    def set(self):
+        self.event.set()
+
+    def clear(self):
+        self.event.clear()
+
+    def wait(self, timeout):
+        self.waiting.set()
+        return self.event.wait(timeout)
+
+
+class CameraRetryTests(unittest.TestCase):
+    def setUp(self):
+        self.camera = cm.Camera.__new__(cm.Camera)
+        self.camera.id = 99
+        self.camera._state_lock = threading.RLock()
+        self.camera._stop = threading.Event()
+        self.camera._wake = Mock()
+        self.camera._generation = 0
+        self.camera._reconnect_failures = 0
+        self.camera.is_active = True
+        self.camera.status = 'connecting'
+
+    def test_retry_is_capped_and_repeated_failures_do_not_spam_warnings(self):
+        with patch.object(cm, 'logger') as log:
+            for _ in range(6):
+                self.camera._wait_for_retry(0, 'open failed')
+            self.assertEqual([call.args[0] for call in self.camera._wake.wait.call_args_list],
+                             [10, 20, 40, 60, 60, 60])
+            self.assertEqual(log.warning.call_count, 1)
+            self.assertEqual(log.debug.call_count, 5)
+        self.assertTrue(self.camera.is_active)
+        self.assertEqual(self.camera.status, 'disconnected')
+
+    def test_stale_failure_does_not_change_new_session_or_wait(self):
+        self.camera._generation = 1
+        self.camera._wait_for_retry(0, 'open failed')
+        self.assertEqual(self.camera.status, 'connecting')
+        self.assertEqual(self.camera._reconnect_failures, 0)
+        self.camera._wake.wait.assert_not_called()
+
+    def test_first_frame_resets_backoff(self):
+        self.camera._reconnect_failures = 4
+        self.camera._frame_lock = threading.Lock()
+        self.camera.frame_id = 0
+        self.camera._publish(np.zeros((2, 2, 3), dtype=np.uint8))
+        self.camera._wait_for_retry(0, 'read failed')
+        self.camera._wake.wait.assert_called_once_with(10)
+
+
 class CameraLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.capture = Mock()
@@ -70,6 +125,38 @@ class CameraLifecycleTests(unittest.TestCase):
         self.open_capture.assert_not_called()
         cm.storage.save_snapshot.assert_not_called()
         self.assertEqual(camera.status, "disconnected")
+
+    def test_stop_interrupts_long_reconnect_wait(self):
+        self.capture.isOpened.return_value = False
+        camera = self.camera(source='http://camera.local/old')
+        signal = RetrySignal()
+        camera._wake = signal
+        camera.set_active(True)
+        self.assertTrue(signal.waiting.wait(1))
+        camera.stop()
+        camera.thread.join(1)
+        self.assertFalse(camera.thread.is_alive())
+        self.assertEqual(self.open_capture.call_count, 1)
+
+    def test_source_change_interrupts_long_reconnect_wait(self):
+        failed = Mock()
+        failed.isOpened.return_value = False
+        opened_new = threading.Event()
+
+        def open_source(source, *args):
+            if source.endswith('/new'):
+                opened_new.set()
+                return self.capture
+            return failed
+
+        self.open_capture.side_effect = open_source
+        camera = self.camera(source='http://camera.local/old')
+        signal = RetrySignal()
+        camera._wake = signal
+        camera.set_active(True)
+        self.assertTrue(signal.waiting.wait(1))
+        camera.configure('updated', 'http://camera.local/new', True)
+        self.assertTrue(opened_new.wait(1))
 
     def test_database_restore_requires_explicit_webcam_enable(self):  # [TC_CAM_029]
         manager = cm.CameraManager.__new__(cm.CameraManager)

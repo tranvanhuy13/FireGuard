@@ -142,7 +142,7 @@ export default function HistoryPage() {
       </div>
       
       <div className="flex flex-col md:flex-row gap-4">
-        <Input placeholder="Search..." value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} className="max-w-xs bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100" />
+        <Input placeholder={t.pages.common.searchPlaceholder} value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} className="max-w-xs bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100" />
         <select className="border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setCurrentPage(1); }}>
           <option value="all" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.allTypes || 'All Types'}</option>
           <option value="fire" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.notifications ? t.notifications.fire : "Fire"}</option>
@@ -192,8 +192,8 @@ export default function HistoryPage() {
           <div className="p-4 border-t border-gray-200 dark:border-slate-800 flex justify-between items-center bg-gray-50 dark:bg-slate-800/60 text-sm text-gray-700 dark:text-slate-300">
             <span>{t.pages.history.pagination}: {currentPage} / {totalPages}</span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</Button>
-              <Button size="sm" variant="outline" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>Next</Button>
+              <Button size="sm" variant="outline" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>{t.pages.common.prev}</Button>
+              <Button size="sm" variant="outline" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>{t.pages.common.next}</Button>
             </div>
           </div>
         </div>
@@ -205,15 +205,15 @@ export default function HistoryPage() {
             <motion.div initial={{y:50, opacity:0}} animate={{y:0, opacity:1}} exit={{y:50, opacity:0}} className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg p-6 max-w-lg w-full shadow-xl text-gray-900 dark:text-slate-100">
               <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-slate-100">{t.pages.history.detailsModal}</h2>
               <div className="space-y-4">
-                <EvidenceImage snapshot={selectedAlert.snapshot} alt="Snapshot" className="w-full h-48 object-cover bg-gray-100 dark:bg-slate-800 rounded-md" />
+                <EvidenceImage snapshot={selectedAlert.snapshot} alt={t.pages.history.snapshot} className="w-full h-48 object-cover bg-gray-100 dark:bg-slate-800 rounded-md" />
                 <div className="grid grid-cols-2 gap-4">
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.time}</span> <span className="text-gray-900 dark:text-slate-100">{new Date(selectedAlert.timestamp).toLocaleString()}</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.camera}</span> <span className="text-gray-900 dark:text-slate-100">{selectedAlert.camera_name || (selectedAlert.camera_id != null ? `Cam ${selectedAlert.camera_id}` : t.review.unknownCamera)}</span></div>
-                  <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.type}</span> <span className="capitalize text-gray-900 dark:text-slate-100">{selectedAlert.type}</span></div>
+                  <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.type}</span> <span className="capitalize text-gray-900 dark:text-slate-100">{selectedAlert.type === 'fire' ? t.notifications.fire : selectedAlert.type === 'smoke' ? t.notifications.smoke : selectedAlert.type}</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.confidence}</span> <span className="text-gray-900 dark:text-slate-100">{(selectedAlert.confidence > 1 ? selectedAlert.confidence : selectedAlert.confidence * 100).toFixed(1)}%</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.status}</span> 
                     <Badge variant={selectedAlert.status === 'confirmed' ? 'danger' : selectedAlert.status === 'new' ? 'warning' : 'secondary'}>
-                        {selectedAlert.status}
+                        {selectedAlert.status === 'confirmed' ? t.alerts.statusConfirmed : selectedAlert.status === 'new' ? t.alerts.statusNew : selectedAlert.status === 'false_alarm' ? t.alerts.statusFalseAlarm : selectedAlert.status}
                     </Badge>
                   </div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.handler}</span> <span className="text-gray-900 dark:text-slate-100">{selectedAlert.handled_by || '-'}</span></div>
