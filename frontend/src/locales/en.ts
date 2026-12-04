@@ -758,6 +758,7 @@ export const en = {
       },
 
       actions: {
+        "user.login": "Login",
         LOGIN: "Login",
         LOGOUT: "Logout",
         TOGGLE_CAMERA: "Toggle Camera",

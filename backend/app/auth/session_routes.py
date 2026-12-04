@@ -12,9 +12,12 @@ def login(current_user=Depends(get_current_user)):
     """Check credentials (HTTP Basic). Returns the user profile on success."""
     from app.auth.sessions import create_session, SESSION_TTL_SECONDS
     from fastapi.responses import JSONResponse
+    from app.auth.audit import log_action
+    token = create_session(current_user)
+    log_action(current_user, "user.login", f"user:{current_user.username}")
     name = getattr(current_user, "full_name", None) or current_user.username
     return JSONResponse({
-        "access_token": create_session(current_user),
+        "access_token": token,
         "token_type": "bearer",
         "expires_in": SESSION_TTL_SECONDS,
         "id": current_user.id,

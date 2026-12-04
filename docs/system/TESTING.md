@@ -3,13 +3,14 @@
 For current test results, defect tracking, and module breakdowns, see
 [the test report workbook](../test_report.xlsx) and [the test case matrix](../../frontend/tests/test.xlsx).
 
-## Audit date range regression (BUG-027)
+## Login audit regression
 
-Run `npx playwright test tests/audit_date_range.spec.ts --project=chromium` from
-frontend against the isolated frontend/API origins below. Two locale cases freeze
-the browser date and check visible accessible labels, local-today bounds, reversed
-range rejection, equal dates, clearing/resetting, inclusive end-day API conversion
-and cleared CSV filters. API responses are intercepted; no runtime database is used.
+Run `python -m pytest tests/unit/test_login_audit.py tests/unit/test_api_sessions.py tests/unit/test_admin_profile.py -q` from backend.
+The login audit suite checks both roles, rejected authentication, failed session creation,
+and a persisted audit row in disposable SQLite storage. It never uses the runtime database.
+From frontend, run `npx playwright test tests/login_audit.spec.ts --project=chromium`
+against the isolated frontend/API origins below. Both locales check the action label,
+filter code and CSV output with intercepted API responses.
 
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
@@ -69,6 +70,14 @@ From `frontend/`:
 ```
 
 Replace the lint target with files affected by the change. `npm run lint` runs the repository ESLint configuration; `npm run build` verifies the production build when relevant. TypeScript and lint do not substitute for browser interaction checks.
+
+## Audit date range regression (BUG-027)
+
+Run `npx playwright test tests/audit_date_range.spec.ts --project=chromium` from
+frontend against the isolated frontend/API origins below. Two locale cases freeze
+the browser date and check visible accessible labels, local-today bounds, reversed
+range rejection, equal dates, clearing/resetting, inclusive end-day API conversion
+and cleared CSV filters. API responses are intercepted; no runtime database is used.
 
 ## Browser tests
 
