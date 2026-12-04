@@ -39,6 +39,7 @@ def auth_sqlite_db():
 
     app.dependency_overrides[get_db] = override_get_db
     with patch.object(Connection, "begin_serialized", lambda self, name="auth": self.rollback()), \
+         patch("app.auth.audit.get_connection", side_effect=open_conn), \
          TestClient(app) as client:
         yield SimpleNamespace(client=client, engine=engine, open_conn=open_conn)
     engine.dispose()
