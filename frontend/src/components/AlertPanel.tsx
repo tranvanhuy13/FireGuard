@@ -139,9 +139,9 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
             
             <div className="bg-gray-100 flex items-center justify-center relative w-full h-64">
               {selectedAlert.snapshot ? (
-                <EvidenceImage snapshot={selectedAlert.snapshot} alt="Event Snapshot" className="w-full h-full object-cover" />
+                <EvidenceImage snapshot={selectedAlert.snapshot} alt={t.common.snapshotView} className="w-full h-full object-cover" />
               ) : (
-                <div className="text-gray-400">No Image Available</div>
+                <div className="text-gray-400">{t.alerts.noImageAvailable}</div>
               )}
               
               <div className="absolute top-4 left-4">
@@ -152,28 +152,33 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
             </div>
             
             <div className="p-6 bg-white">
-              <h3 className="text-xl font-bold text-navy-900 mb-4">Alert Details</h3>
+              <h3 className="text-xl font-bold text-navy-900 mb-4">{t.alerts.alertDetails}</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Time</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.alerts.time}</span>
                   <span className="font-medium text-gray-900">{new Date(selectedAlert.timestamp).toLocaleString()}</span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Camera</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.camera}</span>
                   <span className="font-medium text-gray-900">{selectedAlert.source_kind === "video" ? `${t.alerts.videoSource}: ${selectedAlert.video_name} (${(selectedAlert.video_time ?? 0).toFixed(1)}s)` : selectedAlert.camera_name || t.review.unknownCamera}</span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Status</span>
-                  <span className="font-medium text-gray-900 capitalize">{getAlertStatus(selectedAlert)}</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.status}</span>
+                  <span className="font-medium text-gray-900">
+                    {(() => {
+                      const status = getAlertStatus(selectedAlert);
+                      return status === 'confirmed' ? t.alerts.statusConfirmed : status === 'new' ? t.alerts.statusNew : status === 'false_alarm' ? t.alerts.statusFalseAlarm : status;
+                    })()}
+                  </span>
                 </div>
                 <div>
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Handler</span>
-                  <span className="font-medium text-gray-900">{getAlertStatus(selectedAlert) !== 'new' ? user?.fullName : 'Unassigned'}</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.handler}</span>
+                  <span className="font-medium text-gray-900">{getAlertStatus(selectedAlert) !== 'new' ? user?.fullName : t.alerts.unassigned}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">Notes</span>
+                  <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.alerts.notes}</span>
                   <p className="text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100 min-h-[60px]">
-                    {getAlertStatus(selectedAlert) === 'confirmed' ? "Incident verified. Immediate action required." : getAlertStatus(selectedAlert) === 'false_alarm' ? "Verified as false alarm. No action needed." : "Pending review."}
+                    {getAlertStatus(selectedAlert) === 'confirmed' ? t.alerts.noteConfirmed : getAlertStatus(selectedAlert) === 'false_alarm' ? t.alerts.noteFalseAlarm : t.alerts.notePending}
                   </p>
                 </div>
               </div>
@@ -184,13 +189,13 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                     onClick={() => updateStatus(selectedAlert, 'confirmed')}
                     className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-medium transition-colors"
                   >
-                    Confirm Alert
+                    {t.alerts.confirmAlert}
                   </button>
                   <button 
                     onClick={() => updateStatus(selectedAlert, 'false_alarm')}
                     className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 rounded-lg font-medium transition-colors"
                   >
-                    Mark False Alarm
+                    {t.alerts.markFalseAlarm}
                   </button>
                 </div>
               )}
@@ -199,154 +204,158 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
         </div>
       )}
 
-      <div className="p-4 border-b border-sky-100 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold text-navy-900 tracking-wide">
-              {t.alerts.title}
-            </h3>
-            <span className="text-xs font-mono text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">
-              {filteredAlerts.length} {t.alerts.event}
-            </span>
+      <div className="@container/panel flex flex-col flex-1 min-h-0">
+        <div className="p-3 @[260px]/panel:p-4 border-b border-sky-100 flex flex-col gap-2 @[260px]/panel:gap-3">
+          <div className="flex items-start @[260px]/panel:items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              <h3 className="text-sm @[260px]/panel:text-lg font-bold text-navy-900 tracking-wide">
+                {t.alerts.title}
+              </h3>
+              <span className="text-xs font-mono text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                {filteredAlerts.length} {t.alerts.event}
+              </span>
+            </div>
+            <button
+              onClick={handleToggleSound}
+              className={`p-2 rounded-lg shrink-0 transition-colors ${
+                isSoundEnabled 
+                  ? "bg-sky-100 text-sky-700 hover:bg-sky-200" 
+                  : "text-gray-500 hover:text-navy-900 hover:bg-gray-100"
+              }`}
+              title={isSoundEnabled ? t.common.mute : t.common.unmute}
+            >
+              {isSoundEnabled ? (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+              ) : (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              )}
+            </button>
           </div>
-          <button
-            onClick={handleToggleSound}
-            className={`p-2 rounded-lg transition-colors ${
-              isSoundEnabled 
-                ? "bg-sky-100 text-sky-700 hover:bg-sky-200" 
-                : "text-gray-500 hover:text-navy-900 hover:bg-gray-100"
-            }`}
-            title={isSoundEnabled ? t.common.mute : t.common.unmute}
-          >
-            {isSoundEnabled ? (
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
-              </svg>
-            )}
-          </button>
+          
+          <div className="flex flex-col @[260px]/panel:flex-row gap-1.5 @[260px]/panel:gap-2">
+            <select 
+              value={filterType} 
+              onChange={e => setFilterType(e.target.value)}
+              className="text-xs bg-gray-50 border border-gray-200 text-gray-700 rounded-md px-2 py-1 w-full min-w-0 @[260px]/panel:flex-1 outline-none focus:border-sky-500"
+            >
+              <option value="all">{t.alerts.allTypes}</option>
+              <option value="fire">{t.alerts.fireDetected}</option>
+              <option value="smoke">{t.alerts.smokeDetected}</option>
+            </select>
+            <select 
+              value={filterStatus} 
+              onChange={e => setFilterStatus(e.target.value)}
+              className="text-xs bg-gray-50 border border-gray-200 text-gray-700 rounded-md px-2 py-1 w-full min-w-0 @[260px]/panel:flex-1 outline-none focus:border-sky-500"
+            >
+              <option value="all">{t.alerts.allStatuses}</option>
+              <option value="new">{t.alerts.statusNew}</option>
+              <option value="confirmed">{t.alerts.statusConfirmed}</option>
+              <option value="false_alarm">{t.alerts.statusFalseAlarm}</option>
+            </select>
+          </div>
         </div>
-        
-        <div className="flex gap-2">
-          <select 
-            value={filterType} 
-            onChange={e => setFilterType(e.target.value)}
-            className="text-xs bg-gray-50 border border-gray-200 text-gray-700 rounded-md px-2 py-1 flex-1 outline-none focus:border-sky-500"
-          >
-            <option value="all">{t.alerts.allTypes}</option>
-            <option value="fire">{t.alerts.fireDetected}</option>
-            <option value="smoke">{t.alerts.smokeDetected}</option>
-          </select>
-          <select 
-            value={filterStatus} 
-            onChange={e => setFilterStatus(e.target.value)}
-            className="text-xs bg-gray-50 border border-gray-200 text-gray-700 rounded-md px-2 py-1 flex-1 outline-none focus:border-sky-500"
-          >
-            <option value="all">{t.alerts.allStatuses}</option>
-            <option value="new">{t.alerts.statusNew}</option>
-            <option value="confirmed">{t.alerts.statusConfirmed}</option>
-            <option value="false_alarm">{t.alerts.statusFalseAlarm}</option>
-          </select>
-        </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar min-h-0 bg-gray-50">
-        {filteredAlerts.length === 0 ? (
-          <div className="text-center text-gray-500 py-10 text-sm">
-            {t.common.noDetections}
-            <br />
-            {t.common.systemNormal}
-          </div>
-        ) : (
-          <AnimatePresence>
-            {filteredAlerts.map((alert, idx) => {
-              const currentStatus = getAlertStatus(alert);
-              return (
-              <motion.div
-                key={alert.id || idx}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className={`group flex items-start gap-4 p-3 rounded-xl border bg-white shadow-sm cursor-pointer transition-all hover:shadow-md ${
-                  alert.type === "fire"
-                    ? "border-red-200"
-                    : "border-yellow-300"
-                }`}
-                onClick={() => setSelectedAlert(alert)}
-              >
-                {alert.snapshot ? (
-                  <EvidenceImage snapshot={alert.snapshot} alt="thumb" className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0" compact />
-                ) : (
-                  <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${alert.type === "fire" ? "bg-red-50 text-red-500" : "bg-yellow-50 text-yellow-600"}`}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="17 8 12 3 7 8"></polyline>
-                      <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                  </div>
-                )}
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start">
-                    <h4 className="text-sm font-semibold text-navy-900 capitalize truncate pr-2">
-                      {alert.type === "fire" ? t.alerts.fireDetected : alert.type === "smoke" ? t.alerts.smokeDetected : `${alert.type} ${t.alerts.event}`}
-                    </h4>
-                    <span className="text-[10px] text-gray-500 font-mono shrink-0">
-                      {alert.timestamp.split('T')[1]?.split('.')[0] || alert.timestamp}
-                    </span>
+        <div className="flex-1 overflow-y-auto p-2 @[260px]/panel:p-4 space-y-2.5 @[260px]/panel:space-y-3 custom-scrollbar min-h-0 bg-gray-50">
+          {filteredAlerts.length === 0 ? (
+            <div className="text-center text-gray-500 py-10 text-sm">
+              {t.common.noDetections}
+              <br />
+              {t.common.systemNormal}
+            </div>
+          ) : (
+            <AnimatePresence>
+              {filteredAlerts.map((alert, idx) => {
+                const currentStatus = getAlertStatus(alert);
+                return (
+                <motion.div
+                  key={alert.id || idx}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.3 }}
+                  className={`group flex items-start gap-2.5 @[260px]/panel:gap-4 p-2.5 @[260px]/panel:p-3 rounded-xl border bg-white shadow-sm cursor-pointer transition-all hover:shadow-md ${
+                    alert.type === "fire"
+                      ? "border-red-200"
+                      : "border-yellow-300"
+                  }`}
+                  onClick={() => setSelectedAlert(alert)}
+                >
+                  <div className="hidden @[260px]/panel:block shrink-0">
+                    {alert.snapshot ? (
+                      <EvidenceImage snapshot={alert.snapshot} alt="thumb" className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0" compact />
+                    ) : (
+                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${alert.type === "fire" ? "bg-red-50 text-red-500" : "bg-yellow-50 text-yellow-600"}`}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                          <polyline points="17 8 12 3 7 8"></polyline>
+                          <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                      </div>
+                    )}
                   </div>
                   
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] text-gray-600 truncate">{alert.source_kind === "video" ? `${t.alerts.videoSource}: ${alert.video_name} (${(alert.video_time ?? 0).toFixed(1)}s)` : alert.camera_name || t.review.unknownCamera}</span>
-                    <span className="text-[10px] font-medium text-gray-500">&bull;</span>
-                    <span className="text-[10px] text-gray-600">
-                      {t.alerts.confidence}: {(alert.confidence * 100).toFixed(0)}%
-                    </span>
-                  </div>
-
-                  <div className="mt-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium uppercase ${
-                        currentStatus === "new" ? "bg-blue-100 text-blue-700" :
-                        currentStatus === "confirmed" ? "bg-red-100 text-red-700" :
-                        "bg-gray-200 text-gray-700"
-                      }`}>
-                        {currentStatus === "new" ? t.alerts.statusNew :
-                         currentStatus === "confirmed" ? t.alerts.statusConfirmed :
-                         t.alerts.statusFalseAlarm}
+                  <div className="@container flex-1 min-w-0">
+                    <div className="flex flex-col gap-0.5 @[260px]:flex-row @[260px]:justify-between @[260px]:items-start">
+                      <h4 className="text-sm font-semibold text-navy-900 capitalize leading-snug line-clamp-2 @[260px]:line-clamp-none @[260px]:truncate @[260px]:pr-2">
+                        {alert.type === "fire" ? t.alerts.fireDetected : alert.type === "smoke" ? t.alerts.smokeDetected : `${alert.type} ${t.alerts.event}`}
+                      </h4>
+                      <span className="text-[10px] text-gray-500 font-mono shrink-0">
+                        {alert.timestamp.split('T')[1]?.split('.')[0] || alert.timestamp}
                       </span>
                     </div>
-                  </div>
-                  
-                  {canManageAlerts && currentStatus === 'new' && (
-                    <div className="mt-2 flex gap-2">
-                      <button 
-                        onClick={(e) => updateStatus(alert, 'confirmed', e)}
-                        className="text-[10px] px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium transition-colors"
-                      >
-                        Confirm
-                      </button>
-                      <button 
-                        onClick={(e) => updateStatus(alert, 'false_alarm', e)}
-                        className="text-[10px] px-2 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium transition-colors"
-                      >
-                        False Alarm
-                      </button>
+                    
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[10px] text-gray-600 truncate">{alert.source_kind === "video" ? `${t.alerts.videoSource}: ${alert.video_name} (${(alert.video_time ?? 0).toFixed(1)}s)` : alert.camera_name || t.review.unknownCamera}</span>
+                      <span className="text-[10px] font-medium text-gray-500">&bull;</span>
+                      <span className="text-[10px] text-gray-600">
+                        {t.alerts.confidence}: {(alert.confidence * 100).toFixed(0)}%
+                      </span>
                     </div>
-                  )}
-                </div>
-              </motion.div>
-            )})}
-          </AnimatePresence>
-        )}
+
+                    <div className="mt-2 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium uppercase ${
+                          currentStatus === "new" ? "bg-blue-100 text-blue-700" :
+                          currentStatus === "confirmed" ? "bg-red-100 text-red-700" :
+                          "bg-gray-200 text-gray-700"
+                        }`}>
+                          {currentStatus === "new" ? t.alerts.statusNew :
+                           currentStatus === "confirmed" ? t.alerts.statusConfirmed :
+                           t.alerts.statusFalseAlarm}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {canManageAlerts && currentStatus === 'new' && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button 
+                          onClick={(e) => updateStatus(alert, 'confirmed', e)}
+                          className="text-[10px] px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium transition-colors"
+                        >
+                          {t.pages.history.confirm}
+                        </button>
+                        <button 
+                          onClick={(e) => updateStatus(alert, 'false_alarm', e)}
+                          className="text-[10px] px-2 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium transition-colors"
+                        >
+                          {t.alerts.statusFalseAlarm}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )})}
+            </AnimatePresence>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -25,6 +25,7 @@ OVERLAY_TTL_SECONDS = 1.0        # hide boxes if detector stalls longer than thi
 FRAME_TTL_SECONDS = 6.0         # never serve a frozen picture as a live camera
 NETWORK_TIMEOUT_MS = 5000
 RECONNECT_DELAY_SECONDS = 10
+MAX_RECONNECT_DELAY_SECONDS = 60
 MAX_READ_FAILURES = 5
 JPEG_QUALITY = 80
 
@@ -119,6 +120,8 @@ class Camera:
         self.is_active = is_active
 
         self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._reconnect_failures = 0
         self._state_lock = threading.RLock()
         self._generation = 0
         self._frame_lock = threading.Lock()
@@ -171,6 +174,7 @@ class Camera:
         with self._state_lock:
             self.is_active = bool(is_active) and self.running
             self._generation += 1
+            self._reconnect_failures = 0
             self.status = "connecting" if self.is_active else "disconnected"
             self.detection_persistence = {}
             self.detection_state = None
@@ -182,6 +186,7 @@ class Camera:
                 self.overlay = None
                 self._jpeg_cache = (0, None)
                 self.captured_at = 0
+            self._wake.set()
 
     def configure(self, name, source, is_active):
         """Invalidate in-flight work before the capture thread switches sources."""
@@ -227,9 +232,27 @@ class Camera:
                 return True
 
         cap.release()
-        self.status = "disconnected"
-        logger.error("[Camera %s] Failed to open capture source", self.id)
+        with self._state_lock:
+            if self.running and self.is_active and self._generation == generation:
+                self.status = "disconnected"
         return False
+
+    def _wait_for_retry(self, generation, reason):
+        with self._state_lock:
+            if not self.running or not self.is_active or self._generation != generation:
+                return
+            self.status = "disconnected"
+            self._reconnect_failures += 1
+            failures = self._reconnect_failures
+            delay = min(RECONNECT_DELAY_SECONDS * 2 ** min(failures - 1, 6),
+                        MAX_RECONNECT_DELAY_SECONDS)
+            # Clear under the same lock as set_active(), so source changes and
+            # stop cannot be lost between checking generation and starting wait.
+            self._wake.clear()
+        log = logger.warning if failures == 1 else logger.debug
+        log("[Camera %s] Capture unavailable (%s); retry in %.1fs (attempt %s)",
+            self.id, reason, delay, failures)
+        self._wake.wait(delay)
 
     def _close(self):
         if self.cap is not None:
@@ -237,10 +260,14 @@ class Camera:
             self.cap = None
 
     def _publish(self, frame):
-        with self._frame_lock:
-            self.last_frame = frame
-            self.frame_id += 1
-            self.captured_at = time.monotonic()
+        with self._state_lock:
+            if self._reconnect_failures:
+                logger.info("[Camera %s] Capture recovered", self.id)
+                self._reconnect_failures = 0
+            with self._frame_lock:
+                self.last_frame = frame
+                self.frame_id += 1
+                self.captured_at = time.monotonic()
 
     def _maybe_snapshot(self, frame):
         if not self.running or not self.is_active:
@@ -269,17 +296,18 @@ class Camera:
                 self._close()
             # (Re)connect when needed
             if self.cap is None:
+                with self._state_lock:
+                    generation = self._generation
+                reason = "open failed"
                 try:
                     opened = self._open()
                 except cv2.error:
                     # Driver/decoder errors must not permanently kill capture.
                     # Do not log the exception: it may contain URL credentials.
-                    logger.warning("[Camera %s] Capture open error", self.id)
-                    with self._state_lock:
-                        self.status = "disconnected"
+                    reason = "open error"
                     opened = False
                 if not opened:
-                    self._stop.wait(RECONNECT_DELAY_SECONDS)
+                    self._wait_for_retry(generation, reason)
                     continue
 
             started = time.time()
@@ -287,7 +315,7 @@ class Camera:
             try:
                 ok, frame = self.cap.read()
             except cv2.error:
-                logger.warning("[Camera %s] Capture read error", self.id)
+                logger.debug("[Camera %s] Capture read error", self.id)
                 ok, frame = False, None
 
             # Discard reads from a session disabled while the device was busy.
@@ -299,11 +327,8 @@ class Camera:
             if not ok or frame is None:
                 self.consecutive_failures += 1
                 if self.consecutive_failures >= MAX_READ_FAILURES:
-                    logger.error("[Camera %s] Lost connection after %s failed reads",
-                                 self.id, self.consecutive_failures)
                     self._close()
-                    self.status = "disconnected"
-                    self._stop.wait(RECONNECT_DELAY_SECONDS)
+                    self._wait_for_retry(generation, "read failed")
                 else:
                     self._stop.wait(0.02)
                 continue
