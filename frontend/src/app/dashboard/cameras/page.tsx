@@ -257,7 +257,7 @@ export default function CamerasPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">{t.pages.cameras.name || 'Name'}</label>
-                  <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Main Gate" />
+                  <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder={t.monitoring.namePlaceholder} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t.pages.cameras.source || 'Source URL'}</label>
@@ -275,7 +275,7 @@ export default function CamerasPage() {
               {saveError && <p role="alert" className="text-red-600 mt-3">{saveError}</p>}
               <div className="mt-6 flex justify-end gap-3 pt-4 border-t">
                 <Button variant="outline" onClick={() => setShowAddModal(false)}>{t.pages.common.cancel}</Button>
-                <Button onClick={handleSave} disabled={saving || !formData.name.trim() || !formData.source.trim()}>{t.pages.common.saveSuccess ? 'Save' : 'Save'}</Button>
+                <Button onClick={handleSave} disabled={saving || !formData.name.trim() || !formData.source.trim()}>{t.monitoring.save}</Button>
               </div>
             </motion.div>
           </motion.div>
