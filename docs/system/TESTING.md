@@ -1,7 +1,7 @@
 # Testing and verification
 
-For corrected expectations and benchmark acceptance criteria for BUG-021–024, see
-[the test report](../TEST_REPORT.md).
+For current test results, defect tracking, and module breakdowns, see
+[the test report workbook](../test_report.xlsx) and [the test case matrix](../../frontend/tests/test.xlsx).
 
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
