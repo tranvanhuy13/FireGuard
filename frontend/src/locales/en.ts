@@ -705,6 +705,8 @@ export const en = {
       cooldowns: "Cooldown (seconds)",
       restoreDefaults: "Restore Defaults",
       save: "Save Settings",
+      persistenceHint: "Number of consecutive frames an object must be detected to trigger an alert.",
+      cooldownHint: "Time to wait before sending another alert for the same event type on the same camera.",
       warningHighLow: "Warning: Values are too high or low which might cause false positives/negatives."
     },
     common: {
