@@ -110,6 +110,9 @@ class UserProfileApiTests(unittest.TestCase):
         self.mock_db = Mock()
         self.app.dependency_overrides[get_current_user] = lambda: self.user
         self.app.dependency_overrides[get_db] = lambda: self.mock_db
+        log_patch = patch("app.users.routes.log_action")
+        log_patch.start()
+        self.addCleanup(log_patch.stop)
         self.client = TestClient(self.app)
 
     def tearDown(self):
