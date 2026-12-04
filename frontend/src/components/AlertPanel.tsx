@@ -323,7 +323,7 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium uppercase ${
-                          currentStatus === "new" ? "bg-blue-100 text-blue-700" :
+                          currentStatus === "new" ? "bg-amber-100 text-amber-700" :
                           currentStatus === "confirmed" ? "bg-red-100 text-red-700" :
                           "bg-gray-200 text-gray-700"
                         }`}>
