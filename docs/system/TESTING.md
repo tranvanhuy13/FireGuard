@@ -1,5 +1,14 @@
 # Testing and verification
 
+## Login audit regression
+
+Run `python -m pytest tests/unit/test_login_audit.py tests/unit/test_api_sessions.py tests/unit/test_admin_profile.py -q` from backend.
+The login audit suite checks both roles, rejected authentication, failed session creation,
+and a persisted audit row in disposable SQLite storage. It never uses the runtime database.
+From frontend, run `npx playwright test tests/login_audit.spec.ts --project=chromium`
+against the isolated frontend/API origins below. Both locales check the action label,
+filter code and CSV output with intercepted API responses.
+
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
 ## Focused backend checks
