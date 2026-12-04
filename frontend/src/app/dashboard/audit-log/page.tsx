@@ -58,6 +58,7 @@ function AuditLogContent() {
   const [filterResult, setFilterResult] = useState('ALL');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const today = format(new Date(), 'yyyy-MM-dd');
 
   const [sortCol, setSortCol] = useState<keyof AuditLog>('timestamp');
   const [sortDesc, setSortDesc] = useState(true);
@@ -372,8 +373,14 @@ function AuditLogContent() {
             </select>
           )}
 
-          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
-          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
+          <label className="flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-300">
+            <span>{n.dateFromTitle}</span>
+          <input type="date" max={dateTo || today} value={dateFrom} onChange={e => { const value = e.target.value; if (value && (value > today || (dateTo && value > dateTo))) return; setDateFrom(value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-300">
+            <span>{n.dateToTitle}</span>
+          <input type="date" min={dateFrom || undefined} max={today} value={dateTo} onChange={e => { const value = e.target.value; if (value && (value > today || (dateFrom && value < dateFrom))) return; setDateTo(value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
+          </label>
 
           {(search || filterAction !== 'ALL' || (isMockData && filterResult !== 'ALL') || dateFrom || dateTo) && (
             <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
