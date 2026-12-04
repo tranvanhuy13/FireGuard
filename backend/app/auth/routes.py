@@ -109,9 +109,12 @@ def signup(user: UserCreate, db = Depends(get_db)):
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Username or email already registered") from exc
+    from app.auth.audit import log_action
+    created_user = User(id=cursor.lastrowid, username=user.username, email=email,
+                        hashed_password=hashed_password, role="user")
+    log_action(created_user, "user.create", f"user:{created_user.username}")
     send_new_otp(db, cursor.lastrowid, email)
-    return User(id=cursor.lastrowid, username=user.username, email=email,
-                hashed_password=hashed_password, role="user")
+    return created_user
 
 @router.post("/verify-otp")
 def verify_otp(data: OTPVerify, db = Depends(get_db)):

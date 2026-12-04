@@ -150,6 +150,9 @@ def update_user(user_id: int, update: UserUpdate, admin=Depends(require_admin), 
         result = public_user(db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone())
         db.commit()
         log_action(admin, "user.update", f"user:{target['username']}")
+        if role != target["role"]:
+            log_action(admin, "user.role_change", f"user:{target['username']}",
+                       detail=f"{target['role']} -> {role}")
         return result
     except Exception:
         db.rollback()

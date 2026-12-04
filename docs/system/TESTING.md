@@ -1,5 +1,17 @@
 # Testing and verification
 
+## Operation audit regression (BUG-026)
+
+Run `python -m pytest tests/unit/test_operation_audit.py tests/unit/test_api_security_registration.py tests/unit/test_notification_permissions.py tests/unit/test_admin_profile.py tests/unit/test_auth_flows.py -q` from backend.
+The operation suite exercises real camera/settings/notification routes with fake
+managers and delivery, checks failed mutations do not emit successful events, excludes
+secret setting values, distinguishes role changes, and covers signup commits even
+when OTP delivery fails. A disposable SQLite audit table verifies persisted rows.
+The auth-flow fixture also routes audit writes to its disposable database.
+Existing user management supports role/status updates and public signup; no admin
+user-create or user-delete route exists. These tests do not add those capabilities,
+contact real cameras, send bot/email messages or write the runtime MySQL database.
+
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
 ## Focused backend checks

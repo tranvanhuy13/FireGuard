@@ -40,6 +40,7 @@ def get_settings(current_user=Depends(get_current_user)):
 @router.post("/settings")
 def save_setting(setting: SettingsModel, current_user=Depends(get_current_user)):
     """Save a setting."""
+    from app.auth.audit import log_action
     if current_user.role != "admin" and setting.key != "alarm_sound_enabled":
         raise HTTPException(status_code=403, detail="Admin permission required")
     if setting.key in {"ai_confidence_threshold", "ai_persistence_frames", "ai_cooldown_seconds"}:
@@ -59,4 +60,5 @@ def save_setting(setting: SettingsModel, current_user=Depends(get_current_user))
         except ValueError as error:
             raise HTTPException(status_code=400, detail=f"Invalid value for {setting.key}") from error
     database.set_setting(setting.key, setting.value)
+    log_action(current_user, "setting.update", "system", detail=f"key:{setting.key}")
     return {"status": "ok", "message": "Setting saved"}
