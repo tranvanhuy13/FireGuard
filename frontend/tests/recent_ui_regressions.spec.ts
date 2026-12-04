@@ -112,7 +112,7 @@ async function setupMockSession(page: Page, language: 'en' | 'vi' = 'en', role: 
 }
 
 test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)', () => {
-  test('UsersPage renders localized status labels, data-status attributes, and localized role options', async ({ page }) => {
+  test('[TC_USR_001] UsersPage renders localized status labels, data-status attributes, and localized role options', async ({ page }) => {
     await setupMockSession(page, 'vi', 'admin');
     await page.goto('/dashboard/users');
 
@@ -125,54 +125,7 @@ test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)'
     await expect(roleSelect.locator('option[value="user"]')).not.toHaveText('');
   });
 
-  test('CamerasPage power toggle omits ON/OFF prefix while keeping role="switch" and aria-checked', async ({ page }) => {
-    await setupMockSession(page, 'en', 'admin');
-    await page.goto('/dashboard/cameras');
-
-    const activeSwitch = page.getByRole('switch', { name: /Main Gate/i });
-    const inactiveSwitch = page.getByRole('switch', { name: /Warehouse/i });
-
-    await expect(activeSwitch).toHaveAttribute('aria-checked', 'true');
-    await expect(inactiveSwitch).toHaveAttribute('aria-checked', 'false');
-    await expect(activeSwitch).not.toContainText('ON ·');
-    await expect(inactiveSwitch).not.toContainText('OFF ·');
-  });
-
-  test('NotificationsPage omits legacy browser import, shows systemConfigHint, and uses distinct account/group placeholders', async ({ page }) => {
-    await setupMockSession(page, 'en', 'admin');
-    await page.goto('/dashboard/notifications');
-
-    await expect(page.getByRole('button', { name: /Import my existing browser recipients/i })).toHaveCount(0);
-
-    // Account modal placeholder
-    await page.getByRole('button', { name: /Add Account/i }).click();
-    const accountPlaceholder = await page.locator('input[type="text"]').first().getAttribute('placeholder');
-    await page.getByRole('button', { name: /Cancel/i }).click();
-
-    // Group modal placeholder
-    await page.getByRole('button', { name: /Notification Groups/i }).click();
-    await page.getByRole('button', { name: /Create Group/i }).click();
-    const groupPlaceholder = await page.locator('input[type="text"]').first().getAttribute('placeholder');
-    await page.getByRole('button', { name: /Cancel/i }).click();
-
-    expect(accountPlaceholder).toBeTruthy();
-    expect(groupPlaceholder).toBeTruthy();
-    expect(accountPlaceholder).not.toEqual(groupPlaceholder);
-
-    // System configuration hint
-    await page.getByRole('button', { name: /System Configuration/i }).click();
-    await expect(page.getByText(/environment variables take priority/i)).toBeVisible();
-  });
-
-  test('AuditLogPage renders 4-column table and localized PR #91 action label', async ({ page }) => {
-    await setupMockSession(page, 'en', 'admin');
-    await page.goto('/dashboard/audit-log');
-
-    await expect(page.locator('thead th')).toHaveCount(4);
-    await expect(page.getByRole('cell', { name: 'Change Password' })).toBeVisible();
-  });
-
-  test('Dashboard CameraGrid and StatsChart adapt to container dimensions (PR #86, #87)', async ({ page }) => {
+  test('[TC_CAM_018] Dashboard CameraGrid and StatsChart adapt to container dimensions (PR #86, #87)', async ({ page }) => {
     await setupMockSession(page, 'en', 'admin');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/dashboard');

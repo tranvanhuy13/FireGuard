@@ -52,7 +52,7 @@ class CameraRetryTests(unittest.TestCase):
         self.camera.is_active = True
         self.camera.status = 'connecting'
 
-    def test_retry_is_capped_and_repeated_failures_do_not_spam_warnings(self):
+    def test_retry_is_capped_and_repeated_failures_do_not_spam_warnings(self):  # [TC_CAM_085]
         with patch.object(cm, 'logger') as log:
             for _ in range(6):
                 self.camera._wait_for_retry(0, 'open failed')
@@ -63,14 +63,14 @@ class CameraRetryTests(unittest.TestCase):
         self.assertTrue(self.camera.is_active)
         self.assertEqual(self.camera.status, 'disconnected')
 
-    def test_stale_failure_does_not_change_new_session_or_wait(self):
+    def test_stale_failure_does_not_change_new_session_or_wait(self):  # [TC_CAM_086]
         self.camera._generation = 1
         self.camera._wait_for_retry(0, 'open failed')
         self.assertEqual(self.camera.status, 'connecting')
         self.assertEqual(self.camera._reconnect_failures, 0)
         self.camera._wake.wait.assert_not_called()
 
-    def test_first_frame_resets_backoff(self):
+    def test_first_frame_resets_backoff(self):  # [TC_CAM_084]
         self.camera._reconnect_failures = 4
         self.camera._frame_lock = threading.Lock()
         self.camera.frame_id = 0
@@ -97,19 +97,36 @@ class CameraLifecycleTests(unittest.TestCase):
             camera.thread.join(timeout=2)
             self.assertFalse(camera.thread.is_alive())
 
-    def camera(self, active=False, source="0"):
-        camera = cm.Camera(len(self.cameras) + 1, source, is_active=active)
+    def camera(self, active=False, source="0", owner_user_id=None):
+        camera = cm.Camera(len(self.cameras) + 1, source, is_active=active, owner_user_id=owner_user_id)
         self.cameras.append(camera)
         return camera
 
-    def test_disabled_camera_never_opens_laptop_camera(self):
+    def _api_client(self, manager, user_id=1):
+        from types import SimpleNamespace
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from app.auth.dependencies import get_current_user
+        from app.cameras import routes as camera_routes
+
+        app = FastAPI()
+        app.include_router(camera_routes.router)
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=user_id, username="owner")
+        p = patch.object(camera_routes, "runtime", SimpleNamespace(camera_manager=manager))
+        p.start()
+        self.addCleanup(p.stop)
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        return client
+
+    def test_disabled_camera_never_opens_laptop_camera(self):  # [TC_CAM_033]
         camera = self.camera()
         camera.thread.join(timeout=0.25)
         self.open_capture.assert_not_called()
         cm.storage.save_snapshot.assert_not_called()
         self.assertEqual(camera.status, "disconnected")
 
-    def test_stop_interrupts_long_reconnect_wait(self):
+    def test_stop_interrupts_long_reconnect_wait(self):  # [TC_CAM_082]
         self.capture.isOpened.return_value = False
         camera = self.camera(source='http://camera.local/old')
         signal = RetrySignal()
@@ -121,7 +138,7 @@ class CameraLifecycleTests(unittest.TestCase):
         self.assertFalse(camera.thread.is_alive())
         self.assertEqual(self.open_capture.call_count, 1)
 
-    def test_source_change_interrupts_long_reconnect_wait(self):
+    def test_source_change_interrupts_long_reconnect_wait(self):  # [TC_CAM_083]
         failed = Mock()
         failed.isOpened.return_value = False
         opened_new = threading.Event()
@@ -141,7 +158,7 @@ class CameraLifecycleTests(unittest.TestCase):
         camera.configure('updated', 'http://camera.local/new', True)
         self.assertTrue(opened_new.wait(1))
 
-    def test_database_restore_requires_explicit_webcam_enable(self):
+    def test_database_restore_requires_explicit_webcam_enable(self):  # [TC_CAM_029]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager.cameras = {}
         database = Mock()
@@ -156,7 +173,7 @@ class CameraLifecycleTests(unittest.TestCase):
                 self.assertTrue(camera_factory.call_args_list[1].args[3])
         database.set_db_camera_status.assert_not_called()
 
-    def test_capture_recovers_after_opencv_open_error(self):
+    def test_capture_recovers_after_opencv_open_error(self):  # [TC_CAM_026]
         self.open_capture.side_effect = [cm.cv2.error('open failed'), self.capture]
         with patch.object(cm, 'RECONNECT_DELAY_SECONDS', 0.01):
             camera = self.camera(active=True, source='http://camera.local/live')
@@ -166,7 +183,7 @@ class CameraLifecycleTests(unittest.TestCase):
             self.assertIsNotNone(camera.last_frame)
             self.assertTrue(camera.thread.is_alive())
 
-    def test_capture_recovers_after_opencv_read_error(self):
+    def test_capture_recovers_after_opencv_read_error(self):  # [TC_CAM_027]
         def failed_read():
             self.capture.read.side_effect = None
             raise cm.cv2.error('read failed')
@@ -181,7 +198,7 @@ class CameraLifecycleTests(unittest.TestCase):
             self.assertTrue(camera.thread.is_alive())
             camera.stop()
 
-    def test_disable_during_read_discards_frame_and_releases_device(self):
+    def test_disable_during_read_discards_frame_and_releases_device(self):  # [TC_CAM_032]
         reading, finish_read, released = threading.Event(), threading.Event(), threading.Event()
 
         def read():
@@ -203,7 +220,7 @@ class CameraLifecycleTests(unittest.TestCase):
         camera.thread.join(timeout=0.25)
         self.assertEqual(self.open_capture.call_count, calls)
 
-    def test_disable_during_open_releases_unwanted_capture(self):
+    def test_disable_during_open_releases_unwanted_capture(self):  # [TC_CAM_031]
         opening, finish_open, released = threading.Event(), threading.Event(), threading.Event()
 
         def open_capture(_source):
@@ -222,7 +239,7 @@ class CameraLifecycleTests(unittest.TestCase):
         cm.storage.save_snapshot.assert_not_called()
         self.assertEqual(camera.status, "disconnected")
 
-    def test_queued_snapshot_cancelled_even_after_reenable(self):
+    def test_queued_snapshot_cancelled_even_after_reenable(self):  # [TC_CAM_039]
         camera = self.camera()
         with camera._state_lock:
             camera.set_active(True)
@@ -236,29 +253,30 @@ class CameraLifecycleTests(unittest.TestCase):
             camera.set_active(False)
             cm.storage.save_snapshot.assert_not_called()
 
-    def test_manager_disables_all_cameras_and_allows_restart(self):
+    def test_manager_disables_all_cameras_and_allows_restart(self):  # [TC_CAM_038]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager._mutation_lock = threading.RLock()
-        camera = self.camera()
+        camera = self.camera(owner_user_id=1)
         manager.cameras = {camera.id: camera}
+        client = self._api_client(manager, user_id=1)
         saved = threading.Event()
         with module_mocks({'app.db.repositories.operations': Mock()}), patch.object(
-            cm.storage, "save_snapshot", side_effect=lambda *_a: saved.set()
+            cm.storage, "save_snapshot", side_effect=lambda *_a, **_kw: saved.set()
         ):
-            self.assertTrue(manager.toggle_camera(camera.id, True))
+            self.assertEqual(client.post(f"/cameras/{camera.id}/toggle?active=true").status_code, 200)
             self.assertTrue(saved.wait(1))
-            self.assertTrue(manager.toggle_camera(camera.id, False))
+            self.assertEqual(client.post(f"/cameras/{camera.id}/toggle?active=false").status_code, 200)
             self.assertFalse(manager.has_active_camera())
             self.assertIsNone(camera.get_jpeg())
             count = cm.storage.save_snapshot.call_count
             camera.thread.join(timeout=0.25)
             self.assertEqual(cm.storage.save_snapshot.call_count, count)
             saved.clear()
-            self.assertTrue(manager.toggle_camera(camera.id, True))
+            self.assertEqual(client.post(f"/cameras/{camera.id}/toggle?active=true").status_code, 200)
             self.assertTrue(saved.wait(1))
-            manager.toggle_camera(camera.id, False)
+            self.assertEqual(client.post(f"/cameras/{camera.id}/toggle?active=false").status_code, 200)
 
-    def test_two_tiles_share_device_until_last_tile_is_disabled(self):
+    def test_two_tiles_share_device_until_last_tile_is_disabled(self):  # [TC_CAM_044]
         first_ready, second_ready = threading.Event(), threading.Event()
 
         def saved(filename, _frame):
@@ -279,7 +297,7 @@ class CameraLifecycleTests(unittest.TestCase):
             self.capture.release.assert_called_once()
             self.assertFalse(cm.SharedWebcam._devices)
 
-    def test_shared_webcam_reuses_frame_for_multiple_tiles(self):
+    def test_shared_webcam_reuses_frame_for_multiple_tiles(self):  # [TC_CAM_040]
         first = cm.SharedWebcam.acquire(0)
         second = cm.SharedWebcam.acquire(0)
         try:
@@ -294,10 +312,11 @@ class CameraLifecycleTests(unittest.TestCase):
             second.release()
         self.capture.release.assert_called_once()
 
-    def test_configured_and_new_cameras_keep_their_sources(self):
+    def test_configured_and_new_cameras_keep_their_sources(self):  # [TC_CAM_028]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager._mutation_lock = threading.RLock()
         manager.cameras = {}
+        client = self._api_client(manager, user_id=1)
         database = Mock()
         database.get_all_db_cameras.return_value = [
             {'id': 1, 'name': 'Gate', 'source': 'http://old', 'is_active': 0, 'owner_user_id': 1},
@@ -309,28 +328,32 @@ class CameraLifecycleTests(unittest.TestCase):
         with module_mocks({'app.db.repositories.operations': database}), patch.object(cm, 'Camera') as camera:
             manager.load_cameras_from_db()
             self.assertEqual([call.args[1] for call in camera.call_args_list], ['http://old', '1'])
-            manager.add_camera('http://old', 'New', False)
-            database.add_db_camera.assert_called_once_with('New', 'http://old', 0)
+            res = client.post('/cameras', json={'name': 'New', 'source': 'http://old', 'is_active': False})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()['id'], 3)
+            database.add_db_camera.assert_called_once_with('New', 'http://old', 0, owner_user_id=1)
             database.update_db_camera.assert_not_called()
 
-    def test_source_update_rolls_back_on_database_failure(self):
+    def test_source_update_rolls_back_on_database_failure(self):  # [TC_CAM_042]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager._mutation_lock = threading.RLock()
-        camera = self.camera()
+        camera = self.camera(owner_user_id=1)
         manager.cameras = {camera.id: camera}
+        client = self._api_client(manager, user_id=1)
         database = Mock()
         with module_mocks({'app.db.repositories.operations': database}):
             database.update_db_camera.side_effect = RuntimeError('unavailable')
             with self.assertRaises(RuntimeError):
-                manager.update_camera(camera.id, 'New', True, source='1')
+                client.put(f'/cameras/{camera.id}', json={'name': 'New', 'source': '1', 'is_active': True})
             self.assertEqual(camera.source, '0')
             self.assertFalse(camera.is_active)
             database.update_db_camera.side_effect = None
-            manager.update_camera(camera.id, 'New', False, source='1')
+            res = client.put(f'/cameras/{camera.id}', json={'name': 'New', 'source': '1', 'is_active': False})
+            self.assertEqual(res.status_code, 200)
             self.assertEqual(camera.source, '1')
             database.update_db_camera.assert_called_with(camera.id, 'New', '1', False)
 
-    def test_switch_source_during_read_drops_old_frame_and_reopens(self):
+    def test_switch_source_during_read_drops_old_frame_and_reopens(self):  # [TC_CAM_043]
         reading, finish_read, reopened = threading.Event(), threading.Event(), threading.Event()
         old_capture = self.capture
         next_capture = Mock()
@@ -361,7 +384,7 @@ class CameraLifecycleTests(unittest.TestCase):
         self.assertEqual(call.args[0], 'https://camera.example/live.m3u8')
         self.assertIn(cm.cv2.CAP_PROP_READ_TIMEOUT_MSEC, call.args[2])
 
-    def test_frame_freshness_does_not_depend_on_ai_and_stale_jpeg_is_hidden(self):
+    def test_frame_freshness_does_not_depend_on_ai_and_stale_jpeg_is_hidden(self):  # [TC_CAM_037]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         camera = self.camera()
         manager.cameras = {camera.id: camera}
@@ -377,7 +400,7 @@ class CameraLifecycleTests(unittest.TestCase):
             self.assertIsNone(camera.get_jpeg())
             camera.set_active(False)
 
-    def test_source_changed_during_jpeg_encoding_discards_old_picture(self):
+    def test_source_changed_during_jpeg_encoding_discards_old_picture(self):  # [TC_CAM_041]
         camera = self.camera()
         with camera._state_lock:
             camera.set_active(True)
@@ -392,31 +415,32 @@ class CameraLifecycleTests(unittest.TestCase):
             camera.set_active(False)
 
 
-    def test_failed_camera_writes_preserve_live_state_and_allow_retry(self):
+    def test_failed_camera_writes_preserve_live_state_and_allow_retry(self):  # [TC_CAM_035]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager._mutation_lock = threading.RLock()
-        camera = self.camera()
+        camera = self.camera(owner_user_id=1)
         manager.cameras = {camera.id: camera}
+        client = self._api_client(manager, user_id=1)
         database = Mock()
         with module_mocks({'app.db.repositories.operations': database}):
             database.set_db_camera_status.side_effect = RuntimeError('database unavailable')
             with self.assertRaises(RuntimeError):
-                manager.toggle_camera(camera.id, True)
+                client.post(f"/cameras/{camera.id}/toggle?active=true")
             self.assertFalse(camera.is_active)
             database.delete_db_camera.side_effect = RuntimeError('database unavailable')
             with self.assertRaises(RuntimeError):
-                manager.remove_camera(camera.id)
+                client.delete(f"/cameras/{camera.id}")
             self.assertIs(manager.cameras[camera.id], camera)
             self.assertTrue(camera.running)
             database.set_db_camera_status.side_effect = None
-            self.assertTrue(manager.toggle_camera(camera.id, True))
+            self.assertEqual(client.post(f"/cameras/{camera.id}/toggle?active=true").status_code, 200)
             self.assertTrue(camera.is_active)
             database.delete_db_camera.side_effect = None
-            self.assertTrue(manager.remove_camera(camera.id))
+            self.assertEqual(client.delete(f"/cameras/{camera.id}").status_code, 200)
             self.assertFalse(camera.running)
             self.assertNotIn(camera.id, manager.cameras)
 
-    def test_fire_and_smoke_have_independent_confirmation_and_cooldowns(self):
+    def test_fire_and_smoke_have_independent_confirmation_and_cooldowns(self):  # [TC_CAM_036]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager._events = queue.Queue(maxsize=10)
         camera = self.camera()
@@ -435,7 +459,7 @@ class CameraLifecycleTests(unittest.TestCase):
         manager._process_detections(camera, [], frame, settings)
         self.assertEqual(camera.detection_persistence, {"fire": 0, "smoke": 0})
 
-    def test_event_evidence_is_unique_and_notifications_preserve_source(self):
+    def test_event_evidence_is_unique_and_notifications_preserve_source(self):  # [TC_CAM_034]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         manager.alert_callback = Mock()
         camera = self.camera()
@@ -452,7 +476,7 @@ class CameraLifecycleTests(unittest.TestCase):
             self.assertNotEqual(first, cm.storage.save_snapshot.call_args.args[0])
             self.assertEqual(database.add_event.call_args.kwargs, {"camera_id": camera.id, "camera_name": camera.name, "owner_user_id": None})
 
-    def test_detection_metadata_and_overlay_expire(self):
+    def test_detection_metadata_and_overlay_expire(self):  # [TC_CAM_030]
         manager = cm.CameraManager.__new__(cm.CameraManager)
         camera = self.camera()
         manager.cameras = {camera.id: camera}

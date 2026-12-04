@@ -38,7 +38,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await page.routeWebSocket('**/ws/**', () => {});
   });
 
-  test('CFG_01: Truy cập /dashboard/ai-settings hiển thị đầy đủ 4 thanh trượt cấu hình và các nút điều khiển', async ({ page }) => {
+  test('[TC_CFG_001] CFG_01: Truy cập /dashboard/ai-settings hiển thị đầy đủ 4 thanh trượt cấu hình và các nút điều khiển', async ({ page }) => {
     await page.goto('/dashboard/ai-settings');
     await expect(page).toHaveURL(/.*\/dashboard\/ai-settings/);
 
@@ -55,7 +55,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(restoreBtn).toBeVisible();
   });
 
-  test('CFG_02: Điều chỉnh thanh trượt ngưỡng nhạy AI hiển thị cảnh báo thay đổi chưa lưu và cảnh báo ngưỡng cực đoan', async ({ page }) => {
+  test('[TC_CFG_002] CFG_02: Điều chỉnh thanh trượt ngưỡng nhạy AI hiển thị cảnh báo thay đổi chưa lưu và cảnh báo ngưỡng cực đoan', async ({ page }) => {
     await page.goto('/dashboard/ai-settings');
     const firstSlider = page.locator('input[type="range"]').first();
     await expect(firstSlider).toBeVisible();
@@ -67,7 +67,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(page.getByText(/Warning: Values are too high or low/i)).toBeVisible();
   });
 
-  test('CFG_03: Khôi phục cấu hình mặc định khi nhấn Restore Defaults đưa giá trị slider về 50%', async ({ page }) => {
+  test('[TC_CFG_003] CFG_03: Khôi phục cấu hình mặc định khi nhấn Restore Defaults đưa giá trị slider về 50%', async ({ page }) => {
     await page.goto('/dashboard/ai-settings');
     const firstSlider = page.locator('input[type="range"]').first();
     await firstSlider.fill('90');
@@ -78,7 +78,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(firstSlider).toHaveValue('50');
   });
 
-  test('CFG_04: Lưu cấu hình thành công khi nhấn Save Settings gửi đủ 4 tham số và hiển thị dialog xác nhận', async ({ page }) => {
+  test('[TC_CFG_004] CFG_04: Lưu cấu hình thành công khi nhấn Save Settings gửi đủ 4 tham số và hiển thị dialog xác nhận', async ({ page }) => {
     await page.goto('/dashboard/ai-settings');
     const firstSlider = page.locator('input[type="range"]').first();
     await firstSlider.fill('80');
@@ -96,7 +96,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(saveBtn).toBeDisabled();
   });
 
-  test('CFG_05: Hiển thị cảnh báo lỗi khi POST /settings thất bại (HTTP 500) và giữ nguyên trạng thái chưa lưu', async ({ page }) => {
+  test('[TC_CFG_005] CFG_05: Hiển thị cảnh báo lỗi khi POST /settings thất bại (HTTP 500) và giữ nguyên trạng thái chưa lưu', async ({ page }) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     await page.route(/.*(18080|:8000)\/settings/, async route => {
       if (route.request().method() === 'POST') {
@@ -119,7 +119,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(saveBtn).toBeEnabled();
     await expect(page.getByText('You have unsaved changes.')).toBeVisible();
   });
-  test('bot modal has only notification tabs and never saves AI settings', async ({ page }) => {
+  test('[TC_CFG_020] bot modal has only notification tabs and never saves AI settings', async ({ page }) => {
     await page.goto('/dashboard/notifications');
     await page.getByRole('button', { name: /System Config/i }).click();
     await page.getByRole('button', { name: 'Open bot settings', exact: true }).click();
