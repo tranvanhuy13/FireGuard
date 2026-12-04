@@ -758,6 +758,7 @@ export const vi = {
       },
 
       actions: {
+        "user.login": "Đăng nhập",
         LOGIN: "Đăng nhập",
         LOGOUT: "Đăng xuất",
         TOGGLE_CAMERA: "Bật/tắt camera",
