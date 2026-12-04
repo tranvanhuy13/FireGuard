@@ -46,7 +46,7 @@ export default function UsersPage() {
         fetchUsers();
       } else {
         const data = await res.json();
-        setError(data.detail || "Update failed");
+        setError(data.detail || t.pages.users.updateFailed);
       }
     } catch (err) {
       alert(t.pages?.common?.error || 'Update failed');
@@ -111,7 +111,7 @@ export default function UsersPage() {
                 {users.map(u => (
                   <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="p-4 font-medium text-gray-900">
-                      {u.name} {u.username === currentUser?.username && <span className="text-sky-600 text-sm font-normal ml-2">(You)</span>}
+                      {u.name} {u.username === currentUser?.username && <span className="text-sky-600 text-sm font-normal ml-2">{t.pages.users.youBadge}</span>}
                     </td>
                     <td className="p-4 text-gray-600">{u.username}</td>
                     <td className="p-4">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import RequireRole from '@/components/RequireRole';
 import { useLanguage } from '@/context/LanguageContext';
 import { Download, Search, FilterX, ChevronDown, ChevronUp, FileText, AlertCircle, RefreshCw } from 'lucide-react';
@@ -23,6 +23,15 @@ interface AuditLog {
   details?: string;
   userAgent?: string;
 }
+
+const normalizeSearchText = (value: string) =>
+  value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+const UNEMITTED_ACTIONS = new Set([
+  'notification.recipient.save',
+  'notification.recipient.delete',
+  'notification.recipient.test',
+]);
 
 export default function AuditLogPage() {
   return (
@@ -56,10 +65,39 @@ function AuditLogContent() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
+  const translateAction = useCallback(
+    (action: string) => (n.actions as Record<string, string>)[action] || action,
+    [n.actions],
+  );
+
+  const knownActionCodes = useMemo(
+    () => Object.keys(n.actions).filter(action => action.includes('.') && !UNEMITTED_ACTIONS.has(action)),
+    [n.actions],
+  );
+
+  const realActionOptions = useMemo(
+    () => Array.from(new Set([...knownActionCodes, ...logs.map(l => l.action).filter(Boolean)])).sort(),
+    [knownActionCodes, logs],
+  );
+
+  const actionOptions = useMemo(
+    () => (isMockData ? Object.keys(n.actions) : realActionOptions),
+    [n.actions, realActionOptions],
+  );
+
+  // Map an exact localized action label back to its raw backend code so partial keywords still match username/target/detail.
+  const resolveSearchTerm = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return '';
+    const query = normalizeSearchText(trimmed);
+    const matches = knownActionCodes.filter(code => normalizeSearchText(translateAction(code)) === query);
+    return matches.length === 1 ? matches[0] : text;
+  }, [knownActionCodes, translateAction]);
+
   const serverQuery = useMemo(() => {
     const columns: Record<string, string> = { user: 'username', details: 'detail', timestamp: 'timestamp', action: 'action', target: 'target' };
     const query = new URLSearchParams({ limit: String(rowsPerPage), offset: String((page - 1) * rowsPerPage),
-      search: debouncedSearch, action: filterAction === 'ALL' ? '' : filterAction,
+      search: isMockData ? debouncedSearch : resolveSearchTerm(debouncedSearch), action: filterAction === 'ALL' ? '' : filterAction,
       sort: columns[sortCol] || 'timestamp', direction: sortDesc ? 'desc' : 'asc' });
     if (dateFrom) query.set('date_from', new Date(`${dateFrom}T00:00:00`).toISOString());
     if (dateTo) {
@@ -67,7 +105,7 @@ function AuditLogContent() {
       query.set('date_to', end.toISOString());
     }
     return query.toString();
-  }, [rowsPerPage, page, debouncedSearch, filterAction, sortCol, sortDesc, dateFrom, dateTo]);
+  }, [rowsPerPage, page, debouncedSearch, filterAction, sortCol, sortDesc, dateFrom, dateTo, resolveSearchTerm]);
 
   useEffect(() => {
     if (!isMockData && search !== debouncedSearch) return;
@@ -152,7 +190,6 @@ function AuditLogContent() {
     setReloadKey(k => k + 1);
   };
 
-  const translateAction = (action: string) => (n.actions as Record<string, string>)[action] || action;
   const translateResult = (res: string) => (res === '-' ? '-' : (n.results as Record<string, string>)[res] || res);
   const translateTarget = (tgt: string) => {
     if (!tgt || tgt === '-') return '-';
@@ -194,13 +231,6 @@ function AuditLogContent() {
       return ts;
     }
   };
-
-  const actionOptions = useMemo(() => {
-    if (isMockData) {
-      return Object.keys(n.actions);
-    }
-    return Array.from(new Set([...Object.keys(n.actions).filter(action => action.includes('.')), ...logs.map(l => l.action).filter(Boolean)])).sort();
-  }, [logs, n.actions]);
 
   const filteredLogs = useMemo(() => {
     if (!isMockData) return logs;
@@ -303,7 +333,7 @@ function AuditLogContent() {
     link.download = 'audit_log.csv';
     link.click();
     URL.revokeObjectURL(link.href);
-    } catch { setError(n.errors?.networkError || 'Export failed'); }
+    } catch { setError(n.errors?.networkError || n.errors?.exportFailed); }
     finally { setExporting(false); }
   };
 
@@ -342,8 +372,8 @@ function AuditLogContent() {
             </select>
           )}
 
-          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Từ ngày" />
-          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title="Đến ngày" />
+          <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
+          <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
 
           {(search || filterAction !== 'ALL' || (isMockData && filterResult !== 'ALL') || dateFrom || dateTo) && (
             <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
@@ -433,9 +463,9 @@ function AuditLogContent() {
             </select>
           </div>
           <div className="flex gap-1">
-            <button disabled={loading || page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">Previous</button>
-            <div className="px-3 py-1 text-sm text-slate-600 font-medium">Page {page} of {Math.max(1, Math.ceil(totalRows / rowsPerPage))}</div>
-            <button disabled={loading || page >= Math.ceil(totalRows / rowsPerPage)} onClick={() => setPage(page + 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">Next</button>
+            <button disabled={loading || page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">{n.previous}</button>
+            <div className="px-3 py-1 text-sm text-slate-600 font-medium">{n.pageOf.replace('{page}', String(page)).replace('{total}', String(Math.max(1, Math.ceil(totalRows / rowsPerPage))))}</div>
+            <button disabled={loading || page >= Math.ceil(totalRows / rowsPerPage)} onClick={() => setPage(page + 1)} className="px-3 py-1 rounded border border-slate-200 text-slate-600 disabled:opacity-50 hover:bg-slate-50 text-sm font-medium">{n.next}</button>
           </div>
         </div>
       </div>

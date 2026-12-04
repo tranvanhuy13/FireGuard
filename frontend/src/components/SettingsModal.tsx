@@ -31,6 +31,11 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     if (!state.enabled) return language === "vi" ? "Đang tắt — không gửi cảnh báo" : "Disabled — alerts will not be sent";
     return language === "vi" ? "Đang bật — đủ thông tin cấu hình" : "Enabled — credentials configured";
   };
+  const zaloStateLabel = botStateLabel("zalo");
+  const fillTabs = (text: string) => text
+    .replace("{accounts}", t.notifications.tabAccounts)
+    .replace("{groups}", t.notifications.tabGroups);
+  const chatIdManagedHint = fillTabs(t.settings.chatIdManagedHint);
   const [message, setMessage] = useState<{
     text: string;
     type: "success" | "error";
@@ -96,7 +101,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
       }
       setMessage({ text: t.settings.saved, type: "success" });
     } catch (error) {
-      setMessage({ text: "Error saving settings", type: "error" });
+      setMessage({ text: t.settings.saveFailed, type: "error" });
     } finally {
       setLoading(false);
     }
@@ -119,12 +124,12 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
         setMessage({ text: `${t.settings.testSent} ${outcomes}`, type: "success" });
       } else {
         setMessage({
-          text: "Test failed: " + (json.detail || json.message) + (outcomes ? ` (${outcomes})` : ""),
+          text: t.settings.testFailedPrefix + (json.detail || json.message) + (outcomes ? ` (${outcomes})` : ""),
           type: "error",
         });
       }
     } catch (error) {
-      setMessage({ text: "Test connection failed.", type: "error" });
+      setMessage({ text: t.settings.testConnectionFailed, type: "error" });
     } finally {
       setLoading(false);
     }
@@ -200,19 +205,17 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       htmlFor="zalo_enabled"
                       className="text-white text-sm font-medium"
                     >
-                      Enable Zalo Notifications
+                      {t.settings.enableZalo}
                     </label>
                   </div>
 
                   <div className="bg-sky-500/10 p-3 rounded text-xs text-sky-300 mb-4 whitespace-pre-line">
-                    {
-                      "1. Create a bot at bot.zapps.me and copy its Bot Token.\n2. Open Zalo and send any message to your bot.\n3. Get your Chat ID from the bot's getUpdates (message.chat.id) and paste it below."
-                    }
+                    {fillTabs(t.settings.zaloHelp)}
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-xs text-gray-500 uppercase">
-                      Bot Token
+                      {t.settings.botToken}
                     </label>
                     <input
                       type="password"
@@ -227,13 +230,14 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
 
                   <div className="space-y-2">
                     <label className="text-xs text-gray-500 uppercase">
-                      Chat ID
+                      {t.settings.chatId}
                     </label>
                     <input
                       type="text"
                       name="zalo_chat_id"
                       disabled
                       value={settings.zalo_chat_id}
+                      placeholder={t.settings.chatIdPlaceholder}
                       title={language === "vi" ? "Quản lý người nhận trong trang Thông báo" : "Manage recipients on the Notifications page"}
                       onChange={handleChange}
                       className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-sky-500 outline-none"
@@ -241,15 +245,12 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                   </div>
 
                   <p className="text-xs text-gray-500">
-                    {botStateLabel("zalo")}{". "}
-                    {notificationStatus.zalo?.source.chat_id === "recipients" && (language === "vi"
-                      ? "Chat ID được quản lý tại Notification Accounts/Groups. "
-                      : "Chat IDs are managed under Notification Accounts/Groups. ")}
+                    {zaloStateLabel ? `${zaloStateLabel}. ` : null}
+                    {notificationStatus.zalo?.source.chat_id === "recipients" && `${chatIdManagedHint} `}
                     {notificationStatus.zalo && (language === "vi"
                       ? `Cấu hình: ${notificationStatus.zalo.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend. `
                       : `Credentials: ${notificationStatus.zalo.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend. `)}
-                    Zalo alerts include an expiring link to the event image in S3.
-                    If the image link is unavailable, the alert still arrives as text.
+                    {t.settings.zaloImageNote}
                   </p>
                 </div>
               )}
@@ -301,6 +302,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       name="telegram_chat_id"
                       disabled
                       value={settings.telegram_chat_id}
+                      placeholder={t.settings.chatIdPlaceholder}
                       title={language === "vi" ? "Quản lý người nhận trong trang Thông báo" : "Manage recipients on the Notifications page"}
                       onChange={handleChange}
                       className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
@@ -308,9 +310,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                   </div>
                   {notificationStatus.telegram && <p className="text-xs text-gray-500">
                     {botStateLabel("telegram")}{". "}
-                    {notificationStatus.telegram.source.chat_id === "recipients" && (language === "vi"
-                      ? "Chat ID được quản lý tại Notification Accounts/Groups. "
-                      : "Chat IDs are managed under Notification Accounts/Groups. ")}
+                    {notificationStatus.telegram.source.chat_id === "recipients" && `${chatIdManagedHint} `}
                     {language === "vi"
                       ? `Cấu hình: ${notificationStatus.telegram.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend.`
                       : `Credentials: ${notificationStatus.telegram.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend.`}
@@ -321,8 +321,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
           </>
         ) : (
           <p className="p-6 text-sm text-gray-400">
-            Only administrators can change settings. You can send a test
-            notification below.
+            {t.settings.adminOnlyHint}
           </p>
         )}
 
