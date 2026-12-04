@@ -16,7 +16,7 @@ def account(**updates):
                 is_active=True, is_blocked=False, role="admin", **updates)
 
 
-def test_session_validates_fresh_account_and_releases_connection():
+def test_session_validates_fresh_account_and_releases_connection():  # [TC_LOGIN_030]
     row = account()
     token = sessions.create_session(SimpleNamespace(**row))
     db = Mock()
@@ -32,7 +32,7 @@ def test_session_validates_fresh_account_and_releases_connection():
 
 @pytest.mark.parametrize("change,expected", [({"is_blocked": True}, 403), ({"is_active": False}, 403),
                                             ({"role": "invalid"}, 403), ({"hashed_password": "changed"}, 401)])
-def test_existing_session_respects_block_verification_roles_and_password_changes(change, expected):
+def test_existing_session_respects_block_verification_roles_and_password_changes(change, expected):  # [TC_LOGIN_031, TC_LOGIN_032, TC_LOGIN_033, TC_LOGIN_034]
     row = account()
     token = sessions.create_session(SimpleNamespace(**row))
     row.update(change)
@@ -44,7 +44,7 @@ def test_existing_session_respects_block_verification_roles_and_password_changes
     db.close.assert_called_once()
 
 
-def test_expired_forged_and_other_token_types_are_rejected():
+def test_expired_forged_and_other_token_types_are_rejected():  # [TC_LOGIN_035]
     row = account()
     with patch.object(sessions.time, "time", return_value=100):
         token = sessions.create_session(SimpleNamespace(**row))
@@ -60,7 +60,7 @@ def test_expired_forged_and_other_token_types_are_rejected():
         assert caught.value.status_code == 401
 
 
-def test_session_boundary_length_claim_types_and_missing_user():
+def test_session_boundary_length_claim_types_and_missing_user():  # [TC_LOGIN_036]
     row = account()
     db = Mock()
     db.execute.return_value.fetchone.return_value = row
@@ -111,7 +111,7 @@ def test_session_boundary_length_claim_types_and_missing_user():
     db.execute.assert_called_once()
 
 
-def test_bearer_header_case_insensitivity_and_whitespace():
+def test_bearer_header_case_insensitivity_and_whitespace():  # [TC_LOGIN_037]
     row = account()
     token = sessions.create_session(SimpleNamespace(**row))
     for header in [f"bearer {token}", f"BEARER   {token}  ", f"BeArEr {token}"]:
@@ -132,7 +132,7 @@ def test_bearer_header_case_insensitivity_and_whitespace():
     db.close.assert_called_once()
 
 
-def test_login_returns_session_then_bearer_reads_without_password_or_limiter():
+def test_login_returns_session_then_bearer_reads_without_password_or_limiter():  # [TC_LOGIN_038]
     row = account()
     db = Mock()
     db.execute.return_value.fetchone.return_value = row
@@ -152,7 +152,7 @@ def test_login_returns_session_then_bearer_reads_without_password_or_limiter():
         verify.assert_not_called(); reserve.assert_not_called()
 
 
-def test_no_credentials_never_opens_database():
+def test_no_credentials_never_opens_database():  # [TC_LOGIN_039]
     app = FastAPI()
     app.include_router(router)
     with patch.object(auth, "get_connection") as connect, TestClient(app) as client:
@@ -160,7 +160,7 @@ def test_no_credentials_never_opens_database():
     connect.assert_not_called()
 
 
-def test_camera_auth_connection_is_released_before_stream_body():
+def test_camera_auth_connection_is_released_before_stream_body():  # [TC_LOGIN_040]
     from fastapi import Depends
     from fastapi.responses import StreamingResponse
     from app.auth.stream_tokens import require_stream_user

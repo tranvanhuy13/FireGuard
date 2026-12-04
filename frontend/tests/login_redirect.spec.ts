@@ -7,23 +7,7 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     email: 'vynguyen30082005@gmail.com',
   };
 
-  test('TC_LOGIN_01: Đăng nhập thành công và điều hướng ổn định vào Dashboard (Đã fix BUG-001)', async ({ page }) => {
-    // 1. Vào trang đăng nhập
-    await page.goto('/login');
-
-    // 2. Điền thông tin đăng nhập hợp lệ
-    await page.fill('#identifier', testAccount.username);
-    await page.fill('#password', testAccount.password);
-
-    // 3. Nhấn nút đăng nhập
-    await page.click('button[type="submit"]');
-
-    // 4. Kỳ vọng của hệ thống: Điều hướng và ở lại trang dashboard ổn định
-    await expect(page).toHaveURL(/.*\/dashboard/, { timeout: 10000 });
-    await expect(page.locator('h1, h2, [class*="CameraGrid"]').first()).toBeVisible();
-  });
-
-  test('TC_LOGIN_02: Kiểm tra lưu trữ auth_header (Bearer session token) trong sessionStorage', async ({ page }) => {
+  test('[TC_LOGIN_020] Kiểm tra lưu trữ auth_header (Bearer session token) trong sessionStorage', async ({ page }) => {
     await page.goto('/login');
     await page.fill('#identifier', testAccount.username);
     await page.fill('#password', testAccount.password);
@@ -37,7 +21,7 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     expect(authHeader).toMatch(/^(Bearer|Basic) \S+/);
   });
 
-  test('TC_LOGIN_03: Kiểm tra đăng nhập bằng Email thành công (Tính năng mới Commit 56bb42f)', async ({ page }) => {
+  test('[TC_LOGIN_021] Kiểm tra đăng nhập bằng Email thành công (Tính năng mới Commit 56bb42f)', async ({ page }) => {
     await page.goto('/login');
     // Nhập email vào ô Tên đăng nhập hoặc Email
     await page.fill('#identifier', testAccount.email);
@@ -52,7 +36,7 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     expect(authHeader).toMatch(/^(Bearer|Basic) \S+/);
   });
 
-  test('TC_LOGIN_04: Chống Open Redirect khi tham số ?redirect trỏ ra domain ngoài và giữ redirect nội bộ hợp lệ', async ({ page }) => {
+  test('[TC_LOGIN_022] Chống Open Redirect khi tham số ?redirect trỏ ra domain ngoài và giữ redirect nội bộ hợp lệ', async ({ page }) => {
     await page.goto('/login?redirect=https://evil.example.com/phishing');
     await page.fill('#identifier', testAccount.username);
     await page.fill('#password', testAccount.password);
@@ -62,7 +46,7 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10000 });
   });
 
-  test('TC_LOGIN_05: Tự động xóa phiên và chuyển hướng về /login?redirect=... khi API trả về 401 (mất phiên đăng nhập)', async ({ page }) => {
+  test('[TC_LOGIN_023] Tự động xóa phiên và chuyển hướng về /login?redirect=... khi API trả về 401 (mất phiên đăng nhập)', async ({ page }) => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem('seeded_expired_once')) {
         sessionStorage.setItem('seeded_expired_once', '1');

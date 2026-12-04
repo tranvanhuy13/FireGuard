@@ -47,13 +47,13 @@ def app_module():
     ("GET", "/alerts"), ("GET", "/stats"),
     ("GET", "/video_feed/1"), ("GET", "/snapshots/example.jpg"),
 ])
-def test_operational_routes_reject_anonymous_requests(app_module, method, path):
+def test_operational_routes_reject_anonymous_requests(app_module, method, path):  # [TC_CAM_021..TC_HIS_011]
     with TestClient(app_module.app) as client:
         assert client.request(method, path).status_code == 401
 
 
 @pytest.mark.parametrize("path", ["/ws/alerts", "/ws/detections"])
-def test_sockets_reject_missing_credentials(app_module, path):
+def test_sockets_reject_missing_credentials(app_module, path):  # [TC_DET_004, TC_HIS_012]
     from starlette.websockets import WebSocketDisconnect
     with patch("app.auth.stream_tokens.stream_is_authorized", return_value=False), TestClient(app_module.app) as client:
         with pytest.raises(WebSocketDisconnect):
@@ -61,7 +61,7 @@ def test_sockets_reject_missing_credentials(app_module, path):
                 pass
 
 
-def test_configured_cors_has_no_development_regex(monkeypatch):
+def test_configured_cors_has_no_development_regex(monkeypatch):  # [TC_SYS_006]
     from app.core.cors import cors_options
     monkeypatch.setenv("CORS_ORIGINS", "https://example.com, https://dashboard.example.com/")
     assert cors_options() == {"allow_origins": ["https://example.com", "https://dashboard.example.com"]}
@@ -70,7 +70,7 @@ def test_configured_cors_has_no_development_regex(monkeypatch):
         cors_options()
 
 
-def test_camera_routes_validate_and_forward_real_sources(app_module):
+def test_camera_routes_validate_and_forward_real_sources(app_module):  # [TC_CAM_025]
     from app.auth.dependencies import get_current_user
     app_module.app.dependency_overrides[get_current_user] = lambda: Mock(id=1, username='operator')
     manager = app_module.camera_manager

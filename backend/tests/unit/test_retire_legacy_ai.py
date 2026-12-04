@@ -34,30 +34,30 @@ class RetireLegacyAiTests(unittest.TestCase):
         self.assertTrue(set(migration.LEGACY_KEYS).isdisjoint(first))
         return first
 
-    def test_preserves_canonical_and_unrelated_settings(self):
+    def test_preserves_canonical_and_unrelated_settings(self):  # [TC_CFG_015]
         initial = {"fire_threshold": "50.0", "smoke_threshold": "30.0", "persistence": "2", "cooldown": "15.0",
                    "ai_confidence_threshold": ".25", "ai_persistence_frames": "4", "ai_cooldown_seconds": "30",
                    "alarm_sound_enabled": "false"}
         self.assertEqual(self.migrate(initial), {key: value for key, value in initial.items()
                                                if key not in migration.LEGACY_KEYS})
 
-    def test_backfills_only_missing_keys_from_legacy(self):
+    def test_backfills_only_missing_keys_from_legacy(self):  # [TC_CFG_016]
         result = self.migrate({"fire_threshold": "50", "ai_confidence_threshold": ".4",
                                "ai_persistence_frames": "3", "ai_cooldown_seconds": "30"})
         self.assertEqual(result, {"fire_threshold": "50", "smoke_threshold": "40.0",
                                   "persistence": "3", "cooldown": "30.0"})
 
-    def test_invalid_legacy_values_keep_old_normalized_behavior(self):
+    def test_invalid_legacy_values_keep_old_normalized_behavior(self):  # [TC_CFG_017]
         result = self.migrate({"ai_confidence_threshold": "nan", "ai_persistence_frames": "100",
                                "ai_cooldown_seconds": "broken"})
         self.assertEqual(result, {"fire_threshold": "25.0", "smoke_threshold": "25.0",
                                   "persistence": "30", "cooldown": "5"})
 
-    def test_empty_database_uses_canonical_defaults(self):
+    def test_empty_database_uses_canonical_defaults(self):  # [TC_CFG_018]
         self.assertEqual(self.migrate({}), {"fire_threshold": "50", "smoke_threshold": "30",
                                            "persistence": "2", "cooldown": "15"})
 
-    def test_invalid_canonical_values_preserve_legacy_fallback(self):
+    def test_invalid_canonical_values_preserve_legacy_fallback(self):  # [TC_CFG_019]
         result = self.migrate({"fire_threshold": "nan", "cooldown": "bad",
                                "ai_confidence_threshold": ".4", "ai_cooldown_seconds": "30"})
         self.assertEqual(result, {"fire_threshold": "40.0", "smoke_threshold": "40.0",

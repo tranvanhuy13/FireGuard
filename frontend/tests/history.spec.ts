@@ -33,7 +33,7 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     await page.routeWebSocket('**/ws/**', () => {});
   });
 
-  test('HIS_01: Truy cập /dashboard/history hiển thị bảng sự cố và các công cụ lọc', async ({ page }) => {
+  test('[TC_HIS_001] HIS_01: Truy cập /dashboard/history hiển thị bảng sự cố và các công cụ lọc', async ({ page }) => {
     await page.goto('/dashboard/history');
     await expect(page).toHaveURL(/.*\/dashboard\/history/);
 
@@ -45,7 +45,7 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     await expect(page.getByText('Lobby Entrance')).toBeVisible();
   });
 
-  test('HIS_02: Lọc sự cố theo từ khóa tìm kiếm trong ô Search cập nhật đúng dữ liệu bảng', async ({ page }) => {
+  test('[TC_HIS_002] HIS_02: Lọc sự cố theo từ khóa tìm kiếm trong ô Search cập nhật đúng dữ liệu bảng', async ({ page }) => {
     await page.goto('/dashboard/history');
     await expect(page.getByText('Camera Warehouse East')).toBeVisible();
     await expect(page.getByText('Lobby Entrance')).toBeVisible();
@@ -59,7 +59,7 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     await expect(page.getByText('Lobby Entrance')).toHaveCount(0);
   });
 
-  test('HIS_03: Mở modal xem chi tiết sự cố khi click vào dòng trong bảng và đóng modal', async ({ page }) => {
+  test('[TC_HIS_003] HIS_03: Mở modal xem chi tiết sự cố khi click vào dòng trong bảng và đóng modal', async ({ page }) => {
     await page.goto('/dashboard/history');
     const firstRow = page.locator('tbody tr').first();
     await expect(firstRow).toBeVisible();
@@ -72,7 +72,7 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     await expect(closeBtn).toHaveCount(0);
   });
 
-  test('HIS_04: Nhấn nút Xuất CSV (Export CSV) thực sự kích hoạt tải file history_export.csv', async ({ page }) => {
+  test('[TC_HIS_004] HIS_04: Nhấn nút Xuất CSV (Export CSV) thực sự kích hoạt tải file history_export.csv', async ({ page }) => {
     await page.goto('/dashboard/history');
     await expect(page.getByText('Camera Warehouse East')).toBeVisible();
 
@@ -85,7 +85,7 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     expect(download.suggestedFilename()).toBe('history_export.csv');
   });
 
-  test('HIS_05: Hiển thị thông báo lỗi (role="alert") khi API /history trả về lỗi 500', async ({ page }) => {
+  test('[TC_HIS_005] HIS_05: Hiển thị thông báo lỗi (role="alert") khi API /history trả về lỗi 500', async ({ page }) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     await page.route(/.*(18080|:8000)\/history.*/, async route => {
       await route.fulfill({ status: 500, headers, json: { detail: 'Internal Server Error' } });

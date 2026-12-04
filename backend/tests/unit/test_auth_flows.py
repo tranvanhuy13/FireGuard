@@ -61,7 +61,7 @@ def _seed_user(engine, *, username="alice", email="alice@gmail.com", password="P
         })
 
 
-def test_validate_password_boundaries():
+def test_validate_password_boundaries():  # [TC_REG_023]
     auth_routes.validate_password("a" * 8)
     auth_routes.validate_password("é" * 36)  # Exactly 72 UTF-8 bytes
     for bad, expected_detail in [
@@ -75,7 +75,7 @@ def test_validate_password_boundaries():
         assert expected_detail in caught.value.detail
 
 
-def test_signup_validation_duplicates_smtp_rollback_and_success(auth_sqlite_db):
+def test_signup_validation_duplicates_smtp_rollback_and_success(auth_sqlite_db):  # [TC_REG_024]
     client = auth_sqlite_db.client
     _seed_user(auth_sqlite_db.engine, username="existing", email="existing@gmail.com")
 
@@ -123,7 +123,7 @@ def test_signup_validation_duplicates_smtp_rollback_and_success(auth_sqlite_db):
         assert res_race.status_code == 400
 
 
-def test_verify_otp_lockout_expiry_and_resend_cooldown(auth_sqlite_db):
+def test_verify_otp_lockout_expiry_and_resend_cooldown(auth_sqlite_db):  # [TC_OTP_008]
     client = auth_sqlite_db.client
     _seed_user(auth_sqlite_db.engine, username="pending", email="pending@gmail.com",
                is_active=0, otp="112233", otp_expires_at=otp_expiry(), otp_attempts=0)
@@ -166,7 +166,7 @@ def test_verify_otp_lockout_expiry_and_resend_cooldown(auth_sqlite_db):
         assert row["is_active"] == 1 and row["otp"] is None and row["otp_attempts"] == 0
 
 
-def test_forgot_and_reset_password_full_lifecycle(auth_sqlite_db):
+def test_forgot_and_reset_password_full_lifecycle(auth_sqlite_db):  # [TC_RST_020]
     client = auth_sqlite_db.client
     _seed_user(auth_sqlite_db.engine, username="resetuser", email="resetuser@gmail.com",
                password="OldPassword123", is_active=1)
@@ -201,7 +201,7 @@ def test_forgot_and_reset_password_full_lifecycle(auth_sqlite_db):
     assert client.post("/auth/verify-reset-otp", json={"email": "resetuser@gmail.com", "otp": "445566"}).status_code == 400
 
 
-def test_login_limiter_account_and_ip_thresholds_and_success_cleanup(auth_sqlite_db):
+def test_login_limiter_account_and_ip_thresholds_and_success_cleanup(auth_sqlite_db):  # [TC_LOGIN_041]
     user = SimpleNamespace(id=7)
     with auth_sqlite_db.open_conn() as conn, \
          patch.object(Connection, "begin_serialized", lambda self, name="auth": self.rollback()):

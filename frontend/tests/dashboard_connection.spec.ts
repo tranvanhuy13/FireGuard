@@ -3,7 +3,7 @@ import { test, expect, type Route } from '@playwright/test';
 // All backend traffic is intercepted, never sent to Aiven.
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
-test('slow history does not block dashboard; recovery preserves live alerts', async ({ page }) => {
+test('[TC_SYS_001] slow history does not block dashboard; recovery preserves live alerts', async ({ page }) => {
   let historyReady = false;
   let cameraRequests = 0;
   const pending: Route[] = [];

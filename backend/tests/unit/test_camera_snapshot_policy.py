@@ -10,7 +10,7 @@ from sqlalchemy.exc import OperationalError
 from app.storage import service as storage
 
 
-def test_policy_blocks_jpeg_local_remote_and_registry():
+def test_policy_blocks_jpeg_local_remote_and_registry():  # [TC_NOTIF_013]
     with patch('app.db.engine.read_rows', return_value=[{'value': 'false'}]), \
          patch.object(storage.cv2, 'imencode') as encode, \
          patch.object(storage, '_write_local') as local, \
@@ -24,14 +24,14 @@ def test_policy_blocks_jpeg_local_remote_and_registry():
     register.assert_not_called()
 
 
-def test_policy_failure_is_closed_and_other_sources_keep_existing_policy():
+def test_policy_failure_is_closed_and_other_sources_keep_existing_policy():  # [TC_NOTIF_014]
     with patch('app.db.engine.read_rows', side_effect=OperationalError('read', {}, Exception('offline'))):
         assert not storage.camera_snapshots_allowed(9, 'camera')
     with patch('app.db.engine.read_rows', return_value=[]):
         assert storage.camera_snapshots_allowed(8, 'camera')
 
 
-def test_global_policy_and_legacy_camera_policy_are_distinct():
+def test_global_policy_and_legacy_camera_policy_are_distinct():  # [TC_NOTIF_015]
     def legacy_only(sql, args):
         return [{'value': 'false'}] if args[0] == 'camera_snapshots_enabled_user_9' else []
     with patch('app.db.engine.read_rows', side_effect=legacy_only):
@@ -40,7 +40,7 @@ def test_global_policy_and_legacy_camera_policy_are_distinct():
         assert not storage.camera_snapshots_allowed(9, 'camera')
 
 
-def test_background_sync_does_not_upload_disabled_account_images(tmp_path):
+def test_background_sync_does_not_upload_disabled_account_images(tmp_path):  # [TC_NOTIF_016]
     image = tmp_path / 'old.jpg'
     image.write_bytes(b'fixture')
     os.utime(image, (time.time() - 120, time.time() - 120))
@@ -53,7 +53,7 @@ def test_background_sync_does_not_upload_disabled_account_images(tmp_path):
     remote.assert_not_called()
 
 
-def test_disabled_camera_event_still_sends_text_without_snapshot():
+def test_disabled_camera_event_still_sends_text_without_snapshot():  # [TC_NOTIF_017]
     from tests.unit.test_camera_lifecycle import cm
     camera = SimpleNamespace(id=1, name='Test', owner_user_id=9,
                              last_detection_log_time={}, evidence_scope=lambda: {})
@@ -77,7 +77,7 @@ def test_disabled_camera_event_still_sends_text_without_snapshot():
     assert notify.call_args.kwargs['owner_user_id'] == 9
 
 
-def test_existing_account_opt_out_does_not_change_credentials():
+def test_existing_account_opt_out_does_not_change_credentials():  # [TC_NOTIF_018]
     from scripts.provisioning.provision_camera_test_account import disable_images
     conn = MagicMock()
     conn.execute.return_value.fetchone.return_value = {'id': 43}
@@ -91,7 +91,7 @@ def test_existing_account_opt_out_does_not_change_credentials():
     assert all('INSERT INTO settings' in call.args[0] for call in writes)
 
 
-def test_missing_account_opt_out_makes_no_writes():
+def test_missing_account_opt_out_makes_no_writes():  # [TC_NOTIF_019]
     import pytest
     from scripts.provisioning.provision_camera_test_account import disable_images
     conn = MagicMock()

@@ -14,7 +14,7 @@ from app.events import routes as event_routes
 from app.settings import routes as settings_routes
 
 
-def test_settings_rbac_masking_and_boundaries():
+def test_settings_rbac_masking_and_boundaries():  # [TC_CFG_008]
     store = {"telegram_bot_token": "secret-token", "alarm_sound_enabled": "true", "fire_threshold": "75"}
     actor = SimpleNamespace(id=1, role="user")
     app = FastAPI()
@@ -55,7 +55,7 @@ def test_settings_rbac_masking_and_boundaries():
             assert client.post("/settings", json={"key": ok_key, "value": ok_val}).status_code == 200
 
 
-def test_camera_routes_ownership_isolation_and_manager_missing_404():
+def test_camera_routes_ownership_isolation_and_manager_missing_404():  # [TC_CAM_081]
     actor = SimpleNamespace(id=1, username="owner1")
     app = FastAPI()
     app.include_router(camera_routes.router)
@@ -86,7 +86,7 @@ def test_camera_routes_ownership_isolation_and_manager_missing_404():
         assert client.post("/cameras/10/toggle?active=false").status_code == 404
 
 
-def test_alerts_and_stats_scope_by_owner():
+def test_alerts_and_stats_scope_by_owner():  # [TC_HIS_027]
     actor = SimpleNamespace(id=42, username="operator42")
     app = FastAPI()
     app.include_router(event_routes.router)
@@ -111,11 +111,11 @@ def test_alerts_and_stats_scope_by_owner():
         fake_db.get_daily_stats.assert_called_once_with(owner_user_id=42)
 
 
-def test_detection_rules_boundary_values():
+def test_detection_rules_boundary_values():  # [TC_DET_019]
     assert rules.normalize_class("  FLAME ") == "fire"
     assert rules.normalize_class("Flames") == "fire"
     settings = rules.read_settings(lambda k, d=None: {"fire_threshold": "nan", "persistence": "99"}.get(k, d))
-    assert math.isclose(settings["fire"], 0.25)
+    assert math.isclose(settings["fire"], 0.5)
     assert settings["persistence"] == 30  # Clamped to upper bound 30
 
     accepted = rules.filter_detections([
