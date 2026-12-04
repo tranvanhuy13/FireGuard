@@ -1,5 +1,13 @@
 # Testing and verification
 
+## Audit date range regression (BUG-027)
+
+Run `npx playwright test tests/audit_date_range.spec.ts --project=chromium` from
+frontend against the isolated frontend/API origins below. Two locale cases freeze
+the browser date and check visible accessible labels, local-today bounds, reversed
+range rejection, equal dates, clearing/resetting, inclusive end-day API conversion
+and cleared CSV filters. API responses are intercepted; no runtime database is used.
+
 Commands below assume existing dependencies are installed. They are guidance, not a record that checks have run for a future change.
 
 ## Focused backend checks
