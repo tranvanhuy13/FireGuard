@@ -26,7 +26,7 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
         return route.fulfill({
           status: 200,
           headers,
-          json: { settings: { fire_threshold: '75', smoke_threshold: '70', persistence: '5', cooldown: '60', ai_confidence_threshold: '.25', ai_cooldown_seconds: '30', unrelated_setting: 'keep', telegram_bot_token: '********' } },
+          json: { settings: { fire_threshold: '75', smoke_threshold: '70', persistence: '5', cooldown: '60', ai_confidence_threshold: '.25', ai_cooldown_seconds: '30', unrelated_setting: 'keep', telegram_bot_token: '********', zalo_chat_id: 'legacy-zalo', telegram_chat_id: 'legacy-telegram' } },
         });
       }
       if (url.pathname === '/settings' && method === 'POST') {
@@ -126,8 +126,13 @@ test.describe('Cấu hình Tham số AI & Hệ thống (AI Settings Page)', () =
     await expect(page.getByRole('heading', { name: 'System Settings', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'AI Settings', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Zalo', exact: true })).toBeVisible();
+    await expect(page.locator('input[name="zalo_bot_token"]')).toBeVisible();
+    await expect(page.locator('input[name="zalo_chat_id"], input[name="telegram_chat_id"]')).toHaveCount(0);
+    await expect(page.getByText('Manage Chat IDs under Recipient Accounts / Notification Groups on the Notifications page.')).toBeVisible();
     await page.getByRole('button', { name: /Telegram Notifications/i }).click();
     await expect(page.locator('input[name="telegram_bot_token"]')).toHaveValue('********');
+    await expect(page.locator('input[name="zalo_chat_id"], input[name="telegram_chat_id"]')).toHaveCount(0);
+    await expect(page.locator('input[name="telegram_enabled"]')).toBeVisible();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(() => savedUpdates.length).toBe(5);
     expect(savedUpdates.map(update => update.key).sort()).toEqual([
