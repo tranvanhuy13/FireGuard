@@ -328,7 +328,7 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
       <div className="flex flex-wrap justify-between items-center gap-2 mb-4 px-2">
         <div>
           <h2 className="text-white font-bold text-lg">
-            {DEMO_CAMERAS_ENABLED ? "CCTV MONITORING (DEMO)" : `${t.camera.activeCameras} (${activeCount}/${cameras.length} running)`}
+            {DEMO_CAMERAS_ENABLED ? "CCTV MONITORING (DEMO)" : `${t.camera.activeCameras} (${activeCount}/${cameras.length} ${t.kpi.running})`}
           </h2>
           {!DEMO_CAMERAS_ENABLED && <span className="text-xs text-sky-200/70">{t.camera.supportsBadConditions}</span>}
         </div>
@@ -391,21 +391,33 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
             {t.camera.addCamera}
           </h3>
           <div className="grid grid-cols-2 gap-2">
-            <input
-              type="text"
-              placeholder={t.camera.cameraName}
-              className="bg-gray-50 border border-gray-200 rounded px-3 py-2 text-navy-900 text-xs outline-none focus:border-sky-500"
-              value={newCamName}
-              onChange={(e) => setNewCamName(e.target.value)}
-            />
-            <input
-              type="text"
-              placeholder={t.camera.cameraSource}
-              className="bg-gray-50 border border-gray-200 rounded px-3 py-2 text-navy-900 text-xs outline-none focus:border-sky-500"
-              value={newCamSource}
-              onChange={(e) => setNewCamSource(e.target.value)}
-              title={t.monitoring.sourceHint}
-            />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="quick-cam-name" className="text-[11px] font-medium text-gray-600">
+                {t.pages.cameras.name}
+              </label>
+              <input
+                id="quick-cam-name"
+                type="text"
+                placeholder={t.camera.cameraName}
+                className="bg-gray-50 border border-gray-200 rounded px-3 py-2 text-navy-900 text-xs outline-none focus:border-sky-500"
+                value={newCamName}
+                onChange={(e) => setNewCamName(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="quick-cam-source" className="text-[11px] font-medium text-gray-600">
+                {t.pages.cameras.source}
+              </label>
+              <input
+                id="quick-cam-source"
+                type="text"
+                placeholder={t.camera.cameraSource}
+                className="bg-gray-50 border border-gray-200 rounded px-3 py-2 text-navy-900 text-xs outline-none focus:border-sky-500"
+                value={newCamSource}
+                onChange={(e) => setNewCamSource(e.target.value)}
+                title={t.monitoring.sourceHint}
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <button

@@ -31,6 +31,9 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     if (!state.enabled) return language === "vi" ? "Đang tắt — không gửi cảnh báo" : "Disabled — alerts will not be sent";
     return language === "vi" ? "Đang bật — đủ thông tin cấu hình" : "Enabled — credentials configured";
   };
+  const fillTabs = (text: string) => text
+    .replace("{accounts}", t.notifications.tabAccounts)
+    .replace("{groups}", t.notifications.tabGroups);
   const [message, setMessage] = useState<{
     text: string;
     type: "success" | "error";
@@ -93,7 +96,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
       }
       setMessage({ text: t.settings.saved, type: "success" });
     } catch (error) {
-      setMessage({ text: "Error saving settings", type: "error" });
+      setMessage({ text: t.settings.saveFailed, type: "error" });
     } finally {
       setLoading(false);
     }
@@ -116,12 +119,12 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
         setMessage({ text: `${t.settings.testSent} ${outcomes}`, type: "success" });
       } else {
         setMessage({
-          text: "Test failed: " + (json.detail || json.message) + (outcomes ? ` (${outcomes})` : ""),
+          text: t.settings.testFailedPrefix + (json.detail || json.message) + (outcomes ? ` (${outcomes})` : ""),
           type: "error",
         });
       }
     } catch (error) {
-      setMessage({ text: "Test connection failed.", type: "error" });
+      setMessage({ text: t.settings.testConnectionFailed, type: "error" });
     } finally {
       setLoading(false);
     }
@@ -197,17 +200,17 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       htmlFor="zalo_enabled"
                       className="text-white text-sm font-medium"
                     >
-                      Enable Zalo Notifications
+                      {t.settings.enableZalo}
                     </label>
                   </div>
 
                   <div className="bg-sky-500/10 p-3 rounded text-xs text-sky-300 mb-4 whitespace-pre-line">
-                    {t.settings.zaloHelp}
+                    {fillTabs(t.settings.zaloHelp)}
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-xs text-gray-500 uppercase">
-                      Bot Token
+                      {t.settings.botToken}
                     </label>
                     <input
                       type="password"
@@ -227,8 +230,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                     {notificationStatus.zalo && (language === "vi"
                       ? `Cấu hình: ${notificationStatus.zalo.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend. `
                       : `Credentials: ${notificationStatus.zalo.configured ? "configured" : "incomplete"}. Locked fields come from the environment; edit .env and restart the backend. `)}
-                    Zalo alerts include an expiring link to the event image in S3.
-                    If the image link is unavailable, the alert still arrives as text.
+                    {t.settings.zaloImageNote}
                   </p>
                 </div>
               )}
@@ -284,8 +286,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
           </>
         ) : (
           <p className="p-6 text-sm text-gray-400">
-            Only administrators can change settings. You can send a test
-            notification below.
+            {t.settings.adminOnlyHint}
           </p>
         )}
 

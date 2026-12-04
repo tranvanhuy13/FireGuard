@@ -150,7 +150,7 @@ export default function Home() {
           { label: t.dashboard.smokeAlerts, value: kpis.smokeAlerts.toString(), color: "text-yellow-500" }
         ].map((kpi, idx) => (
           <div key={idx} className="bg-white rounded-xl p-4 shadow-sm border border-sky-100 flex flex-col justify-center items-center">
-             <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">{kpi.label}</span>
+             <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1 text-center min-h-[2rem] flex items-center justify-center leading-tight">{kpi.label}</span>
              <span className={`text-2xl font-bold ${kpi.color}`}>{kpi.value}</span>
           </div>
         ))}
