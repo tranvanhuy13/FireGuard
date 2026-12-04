@@ -6,7 +6,7 @@ from app.cameras.schemas import CameraModel, normalize_source
 
 @pytest.mark.parametrize('source', ['0', '1', '63', 'http://192.168.1.5:8080/video',
                                  'https://camera.local/live.m3u8?key=abc', 'http://192.168.1.4/mjpeg'])
-def test_accept_supported_sources(source):
+def test_accept_supported_sources(source):  # [TC_CAM_051..TC_CAM_056]
     assert CameraModel(name='Gate', source=source).source == source
 
 
@@ -17,12 +17,12 @@ def test_accept_supported_sources(source):
                                  'rtsp://camera.local/live',
                                  'rtsps://user:password@camera.local:322/live',
                                  'RTSP://camera.local/live'])
-def test_reject_unsupported_sources(source):
+def test_reject_unsupported_sources(source):  # [TC_CAM_057..TC_CAM_070]
     with pytest.raises(ValidationError):
         CameraModel(name='Gate', source=source)
 
 
-def test_normalizes_webcam_and_names():
+def test_normalizes_webcam_and_names():  # [TC_CAM_071]
     assert normalize_source(' 01 ') == '1'
     assert CameraModel(name=' Gate ').name == 'Gate'
     with pytest.raises(ValidationError):

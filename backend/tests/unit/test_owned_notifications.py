@@ -36,7 +36,7 @@ class OwnedNotificationsTests(unittest.TestCase):
             mocked.start()
             self.addCleanup(mocked.stop)
 
-    def test_crud_isolation_uniqueness_and_legacy_quarantine(self):
+    def test_crud_isolation_uniqueness_and_legacy_quarantine(self):  # [TC_NOTIF_032]
         first = targets.save_target('accounts', self.body, owner_user_id=1)
         second = targets.save_target('accounts', self.body, owner_user_id=2)
         with self.assertRaises(IntegrityError):
@@ -55,7 +55,7 @@ class OwnedNotificationsTests(unittest.TestCase):
         targets.delete_target('accounts', first['id'], owner_user_id=1)
         self.assertEqual(targets.list_targets(owner_user_id=1), [])
 
-    def test_capacity_is_per_account_and_saves_do_not_change_global_switches(self):
+    def test_capacity_is_per_account_and_saves_do_not_change_global_switches(self):  # [TC_NOTIF_031]
         for index in range(20):
             self.body.chatId = str(100000 + index)
             targets.save_target('accounts', self.body, owner_user_id=1)
@@ -66,7 +66,7 @@ class OwnedNotificationsTests(unittest.TestCase):
         with self.engine.connect() as conn:
             self.assertEqual(conn.scalar(sa.select(sa.func.count()).select_from(metadata.tables['settings'])), 0)
 
-    def test_delivery_uses_owner_and_never_global_fallback(self):
+    def test_delivery_uses_owner_and_never_global_fallback(self):  # [TC_NOTIF_033]
         targets.save_target('accounts', self.body, owner_user_id=1)
         def setting(key):
             return 'token' if key.endswith('bot_token') else 'true' if key.endswith('enabled') else 'legacy-global-chat'
@@ -81,7 +81,7 @@ class OwnedNotificationsTests(unittest.TestCase):
         self.assertEqual(sender.call_count, 1)
         self.assertEqual(sender.call_args.kwargs['chat_id'], self.body.chatId)
 
-    def test_camera_delivery_resumes_at_fifteen_seconds_for_both_channels(self):
+    def test_camera_delivery_resumes_at_fifteen_seconds_for_both_channels(self):  # [TC_NOTIF_030]
         config = {'enabled': True, 'configured': True,
                   'targets': [{'id': 'test', 'chatId': '123'}]}
         with patch.object(notification, 'last_notification', {}), \
@@ -98,7 +98,7 @@ class OwnedNotificationsTests(unittest.TestCase):
             self.assertEqual(telegram.call_count, 2)
             self.assertEqual(zalo.call_count, 2)
 
-    def test_active_switch_and_cooldown_are_independent_between_accounts(self):
+    def test_active_switch_and_cooldown_are_independent_between_accounts(self):  # [TC_NOTIF_029]
         first = targets.save_target('accounts', self.body, owner_user_id=1)
         targets.save_target('accounts', self.body, owner_user_id=2)
         with patch.object(notification, 'setting', side_effect=lambda k: 'token' if k.endswith('bot_token') else 'true'), \

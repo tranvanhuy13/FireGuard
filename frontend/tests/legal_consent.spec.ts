@@ -1,13 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { enableMockMode } from './helpers';
 
 test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Consent Modal)', () => {
   test.beforeEach(async ({ page }) => {
-    await enableMockMode(page);
     await page.goto('/register');
   });
 
-  test('LEG_01: Click link Điều khoản dịch vụ mở modal tại tab Điều khoản', async ({ page }) => {
+  test('[TC_REG_017] LEG_01: Click link Điều khoản dịch vụ mở modal tại tab Điều khoản', async ({ page }) => {
     // Tìm nút mở Điều khoản dịch vụ
     const termsBtn = page.locator('button:has-text("Điều khoản"), button:has-text("Terms")');
     await expect(termsBtn.first()).toBeVisible();
@@ -22,7 +20,7 @@ test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Con
     await expect(activeTab).toContainText(/Điều khoản|Terms/i);
   });
 
-  test('LEG_02: Click link Chính sách quyền riêng tư mở modal tại tab Quyền riêng tư', async ({ page }) => {
+  test('[TC_REG_018] LEG_02: Click link Chính sách quyền riêng tư mở modal tại tab Quyền riêng tư', async ({ page }) => {
     const privacyBtn = page.locator('button:has-text("Chính sách"), button:has-text("Privacy")');
     await expect(privacyBtn.first()).toBeVisible();
     await privacyBtn.first().click();
@@ -34,7 +32,7 @@ test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Con
     await expect(activeTab).toContainText(/Chính sách|Privacy/i);
   });
 
-  test('LEG_03: Chuyển đổi qua lại giữa tab Điều khoản và Chính sách bên trong Modal', async ({ page }) => {
+  test('[TC_REG_019] LEG_03: Chuyển đổi qua lại giữa tab Điều khoản và Chính sách bên trong Modal', async ({ page }) => {
     const termsBtn = page.locator('button:has-text("Điều khoản"), button:has-text("Terms")').first();
     await termsBtn.click();
 
@@ -51,7 +49,7 @@ test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Con
     await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('LEG_04: Nhấn nút "Tôi đồng ý" tự động tích chọn checkbox Điều khoản trên form đăng ký', async ({ page }) => {
+  test('[TC_REG_020] LEG_04: Nhấn nút "Tôi đồng ý" tự động tích chọn checkbox Điều khoản trên form đăng ký', async ({ page }) => {
     const checkbox = page.locator('input#terms');
     expect(await checkbox.isChecked()).toBe(false);
 
@@ -69,7 +67,7 @@ test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Con
     await expect(checkbox).toBeChecked();
   });
 
-  test('LEG_05: Nhấn nút "Từ chối" đóng modal và không tích chọn checkbox', async ({ page }) => {
+  test('[TC_REG_021] LEG_05: Nhấn nút "Từ chối" đóng modal và không tích chọn checkbox', async ({ page }) => {
     const checkbox = page.locator('input#terms');
     expect(await checkbox.isChecked()).toBe(false);
 
@@ -84,7 +82,7 @@ test.describe('Điều khoản Dịch vụ & Chính sách Bảo mật (Legal Con
     await expect(checkbox).not.toBeChecked();
   });
 
-  test('LEG_06: Nhấn phím Escape đóng modal an toàn và trả lại focus', async ({ page }) => {
+  test('[TC_REG_022] LEG_06: Nhấn phím Escape đóng modal an toàn và trả lại focus', async ({ page }) => {
     const termsBtn = page.locator('button:has-text("Điều khoản"), button:has-text("Terms")').first();
     await termsBtn.click();
 

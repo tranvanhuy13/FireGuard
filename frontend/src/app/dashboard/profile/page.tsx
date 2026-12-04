@@ -19,17 +19,15 @@ import {
   Moon,
   Monitor,
   ShieldCheck,
-  RefreshCw,
   CheckCircle2,
   AlertTriangle,
   Lock,
-  Sparkles,
 } from 'lucide-react';
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024; // 2MB
 
 export default function ProfilePage() {
-  const { user, setUser, refreshStreamToken } = useAuth();
+  const { user, setUser } = useAuth();
   const { t } = useLanguage();
   const { theme, setTheme, resolvedTheme } = useTheme();
 
@@ -59,12 +57,6 @@ export default function ProfilePage() {
   const [isPwdSaving, setIsPwdSaving] = useState(false);
   const [pwdMessage, setPwdMessage] = useState('');
   const [pwdErrorMessage, setPwdErrorMessage] = useState('');
-
-  // ---------------------------------------------------------------------------
-  // Stream Token States
-  // ---------------------------------------------------------------------------
-  const [isRefreshingToken, setIsRefreshingToken] = useState(false);
-  const [tokenMessage, setTokenMessage] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -251,28 +243,6 @@ export default function ProfilePage() {
         setPwdMessage('');
         setPwdErrorMessage('');
       }, 4000);
-    }
-  };
-
-  // ---------------------------------------------------------------------------
-  // Refresh Stream Token Handler
-  // ---------------------------------------------------------------------------
-  const handleRefreshStreamToken = async () => {
-    setIsRefreshingToken(true);
-    setTokenMessage('');
-
-    try {
-      const token = await refreshStreamToken();
-      if (!token) {
-        setTokenMessage(p.streamTokenError || 'Lỗi làm mới mã stream token.');
-        return;
-      }
-      setTokenMessage(p.streamTokenRefreshed || 'Đã làm mới mã kết nối thành công!');
-    } catch {
-      setTokenMessage(p.streamTokenError || 'Lỗi làm mới mã stream token.');
-    } finally {
-      setIsRefreshingToken(false);
-      setTimeout(() => setTokenMessage(''), 3500);
     }
   };
 
@@ -809,37 +779,6 @@ export default function ProfilePage() {
             {pwdErrorMessage && <span className="text-sm text-red-600 dark:text-red-400">{pwdErrorMessage}</span>}
           </div>
         </form>
-
-        {/* Stream Token Sub-block */}
-        <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h4 className="font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              {p.streamTokenTitle || 'Mã bảo mật luồng Camera (Stream Token)'}
-            </h4>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-              {p.streamTokenDesc || 'Mã chữ ký xác thực phiên xem luồng video trực tiếp qua WebSocket và MJPEG stream.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={handleRefreshStreamToken}
-              disabled={isRefreshingToken}
-              className="px-4 py-2 text-xs font-medium rounded-lg border border-gray-300 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 transition-colors flex items-center gap-2 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingToken ? 'animate-spin' : ''}`} />
-              {isRefreshingToken ? p.refreshingStreamToken || 'Đang làm mới...' : p.refreshStreamToken || 'Làm mới Stream Token'}
-            </button>
-          </div>
-        </div>
-
-        {tokenMessage && (
-          <p className="text-xs text-green-600 dark:text-green-400 mt-2 font-medium">
-            {tokenMessage}
-          </p>
-        )}
       </div>
     </div>
   );

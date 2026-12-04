@@ -1,5 +1,8 @@
 # Testing and verification
 
+For current test results, defect tracking, and module breakdowns, see
+[the test report workbook](../test_report.xlsx) and [the test case matrix](../../frontend/tests/test.xlsx).
+
 ## Login audit regression
 
 Run `python -m pytest tests/unit/test_login_audit.py tests/unit/test_api_sessions.py tests/unit/test_admin_profile.py -q` from backend.
@@ -49,47 +52,13 @@ wrong passwords, dummy matches, account validation, limiter ordering and error
 cleanup without importing main or accessing MySQL. Timing distributions are
 measured separately; unit tests do not assert wall-clock thresholds.
 
-## Backend integration tests and side effects
+## Backend offline suite
 
 From `backend/`, install `python -m pip install -r requirements-test.txt` in a
 dedicated virtual environment, then run `python -m pytest tests/ -q -rs`.
-The default runs offline tests without MySQL configuration. The three live-app
-modules (`test_all_apis.py`, `test_health_and_auth.py`, `test_notifications.py`)
-skip before importing `main`; real MySQL concurrency checks also skip. An explicit
-request for only a disabled integration module returns pytest exit code 5
-(no tests collected), with the skip reason. Other test failures remain failures.
-
-To run live-app tests, explicitly provide `--integration`,
-`FIREGUARD_TEST_MYSQL=1`, and `MYSQL_DATABASE` ending in `_test`:
-
-```powershell
-$env:FIREGUARD_TEST_MYSQL = '1'
-$env:MYSQL_DATABASE = 'fireguard_test'
-.\venv\Scripts\python.exe -m pytest tests/ --integration -m integration -q
-```
-
-These variables are only the safety gate: prepare the remaining MySQL/TLS
-configuration, migrations, full application dependencies, model/storage and
-disabled external notification channels in an isolated environment first.
-Do not use real users or valuable databases. `main` checks the schema, loads the
-model and starts background managers; API tests can change application data.
-
-The harness never infers integration opt-in from dotenv files. Application
-modules can still load their own environment configuration. The test-account
-reset and SMTP mock are registered only in integration mode and apply only to
-tests marked `integration`; they do not run for offline or MySQL concurrency
-tests. The `_test` guard remains mandatory before application imports. No runtime
-SQLite fallback is introduced. Standalone MySQL unittest checks retain their
-own environment guard.
-
-`test_test_harness.py` verifies default collection, direct module skips, unsafe
-opt-in rejection, fixture isolation and failure propagation in disposable
-subprocesses with sentinel application/database modules. The
-`backend-tests.yml` workflow runs the offline suite without database secrets.
-
-For database-only checks and real MySQL concurrency tests without importing main, see [MySQL verification](../MYSQL_AIVEN_MIGRATION.md#transactions-and-verification).
-
-Some test packages are not listed in production `requirements.txt`; ensure pytest/async support and HTTP client dependencies exist in the chosen test environment. Do not run integration tests against real users, enabled notification channels or valuable local databases merely to check a small edit.
+All tests under `backend/tests/unit/` run offline without connecting to MySQL or
+importing `main`. Real-DB concurrency checks and Video Analysis checks were
+removed per scope.
 
 ## Frontend checks
 
@@ -133,13 +102,9 @@ Run `npx playwright test tests/monitoring_layout.spec.ts --project=chromium` wit
 case also saves `frontend/test-results/monitoring-layout.png` for visual inspection.
 
 `frontend/tests/live_monitoring.spec.ts` uses the isolated API/WS origins above
-to check real HLS via the backend feed, image errors/stale capture, and source
-editing with API validation failure. Run with real API/mock flags false and
-`BASE_URL` pointing to the isolated frontend. For its demo-only retry scenario,
-start a second frontend with `NEXT_PUBLIC_USE_MOCK_DATA=true`,
-`NEXT_PUBLIC_USE_MOCK_AUTH=false`, `NEXT_PUBLIC_USE_DEMO_CAMERAS=true` and a separate
-`FIREGUARD_NEXT_DIST_DIR`, then set `TEST_DEMO=1` when running that spec. Native HLS
-failures/time are simulated to prove repeated retries; no public camera is used.
+to check real HLS via the backend feed, image errors/stale capture, source
+editing with API validation failure, and detection WebSocket reconnection. Run with
+real API/mock flags false and `BASE_URL` pointing to the isolated frontend.
 
 For detection changes, use smoke-only, fire-only, combined and negative footage with known labels. Check confirmation, missing-frame reset, source timestamps, and independent event cooldowns. Exercise uploaded-video pause/resume/restart/stop, reconnects and corrupt inputs. Run camera and video together to observe prioritization, then test camera disable/reconnect and stale overlays.
 
@@ -151,7 +116,7 @@ The review regressions additionally run with:
 
 ```powershell
 # backend, offline services only
-.\venv\Scripts\python.exe -m pytest tests/unit/test_api_security_registration.py tests/unit/test_upload_limits.py tests/unit/test_event_history.py tests/unit/test_schema_readiness.py -q
+.\venv\Scripts\python.exe -m pytest tests/unit/test_api_security_registration.py tests/unit/test_event_history.py tests/unit/test_schema_readiness.py -q
 # frontend
 node --test tests/api_client.unit.cjs tests/dashboard_connection.unit.cjs
 ```
@@ -180,31 +145,18 @@ Set BASE_URL for the local frontend; PLAYWRIGHT_CHANNEL=chrome optionally uses
 installed Chrome. Browser persistence is simulated; production DB persistence is
 covered separately by the MySQL suite on an empty disposable *_test database.
 
-## Video database-outage and bot regression checks
-
-From backend, run `python -m unittest discover -s tests/unit -p test_video_database_recovery.py`.
-The suite uses simulated MySQL errors, mocked bot HTTP responses and generated
-video frames. It covers stale-settings survival, cache recovery/concurrent writes,
-bounded read-only retry, cold failure sanitization, video callback wiring, pending
-notification WebSockets, manual per-channel retries, independent channel errors,
-Telegram photo fallback, provider rejection, rate limits and credential redaction.
-No production database writes or messages are performed. Run camera/realtime and
-MySQL offline suites alongside this change. Actual Render network latency, CPU
-throughput and provider credential validity still require deployment checks.
-
-
 `test_owned_notifications.py` exercises the real recipient repository on disposable
 SQLite storage (never a runtime fallback), including cross-account CRUD denial,
 owner-scoped uniqueness/capacity, legacy quarantine, independent active flags and
 cooldowns, and delivery without legacy global destinations. Run it alongside
-`test_notification_permissions.py` and the camera/video notification suites.
+`test_notification_permissions.py` and the camera notification suites.
 
 ## Package refactor checks
 
 Application code lives under `backend/app/`. Offline suites live under
-`tests/unit/`; opt-in live suites live under `tests/integration/`. Shared safety
-fixtures remain at `tests/`. Run `python -m pytest tests -q -rs` for the offline
-default or `python -m compileall -q app scripts tests main.py` for syntax checks.
+`tests/unit/`. Shared safety helpers remain at `tests/`. Run
+`python -m pytest tests -q -rs` for the offline suite or
+`python -m compileall -q app scripts tests main.py` for syntax checks.
 `tests/source.py` reads the real route/schema/bootstrap ASTs without importing
 `main`; `tests/mocks.py` patches both canonical module names and package bindings.
 The public entry point remains `uvicorn main:app`; Alembic revision history and

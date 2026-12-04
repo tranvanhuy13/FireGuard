@@ -9,7 +9,7 @@ from app.core.config import BACKEND_DIR, model_path
 from tests.unit.test_api_security_registration import app_module
 
 
-def test_previous_http_and_websocket_paths_are_registered_once(app_module):
+def test_previous_http_and_websocket_paths_are_registered_once(app_module):  # [TC_SYS_023]
     expected = json.loads((BACKEND_DIR / "tests/route_contract.json").read_text())
     actual = []
     def collect(routes, prefix=""):
@@ -30,14 +30,14 @@ def test_previous_http_and_websocket_paths_are_registered_once(app_module):
         assert actual.count((method, path)) == 1, (method, path)
 
 
-def test_model_path_still_resolves_against_backend(monkeypatch):
+def test_model_path_still_resolves_against_backend(monkeypatch):  # [TC_SYS_024]
     monkeypatch.delenv("MODEL_PATH", raising=False)
     assert Path(model_path()) == BACKEND_DIR / "best.pt"
     monkeypatch.setenv("MODEL_PATH", "models/custom.pt")
     assert Path(model_path()) == BACKEND_DIR / "models/custom.pt"
 
 
-def test_route_imports_do_not_require_a_model_or_connect_to_mysql():
+def test_route_imports_do_not_require_a_model_or_connect_to_mysql():  # [TC_SYS_025]
     script = '''
 import importlib.abc
 import sys
@@ -50,7 +50,6 @@ from unittest.mock import patch
 with patch('pymysql.connect', side_effect=AssertionError('Unexpected database connection')):
     import app.bootstrap
     import app.cameras.routes
-    import app.videos.routes
 '''
     result = subprocess.run([sys.executable, "-c", script], cwd=BACKEND_DIR,
                             env=os.environ.copy(), capture_output=True, text=True, timeout=30)

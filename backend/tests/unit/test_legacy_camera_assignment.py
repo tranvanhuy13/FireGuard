@@ -31,14 +31,14 @@ def row(engine, name, record_id=1):
         return conn.execute(sa.select(table).where(table.c.id==record_id)).mappings().one()
 
 
-def test_dry_run_never_changes_legacy_data(repository):
+def test_dry_run_never_changes_legacy_data(repository):  # [TC_CAM_073]
     plan = assign_legacy([(1, 'legacy')])
     assert plan[0]['owner_user_id'] == 2
     assert row(repository,'cameras')['owner_user_id'] is None
     assert row(repository,'cameras')['is_active'] == 1
 
 
-def test_apply_assigns_only_reviewed_camera_and_leaves_it_off(repository):
+def test_apply_assigns_only_reviewed_camera_and_leaves_it_off(repository):  # [TC_CAM_074]
     assign_legacy([(1,'legacy')], apply=True)
     assert row(repository,'cameras')['owner_user_id'] == 2
     assert row(repository,'cameras')['is_active'] == 0
@@ -47,27 +47,27 @@ def test_apply_assigns_only_reviewed_camera_and_leaves_it_off(repository):
 
 
 @pytest.mark.parametrize('mapping', [[(1,'legacy'),(2,'legacy')], [(1,'missing')], [(1,'legacy'),(1,'other')]])
-def test_invalid_mapping_rolls_back_every_change(repository,mapping):
+def test_invalid_mapping_rolls_back_every_change(repository,mapping):  # [TC_CAM_075, TC_CAM_076, TC_CAM_077]
     with pytest.raises(ValueError):
         assign_legacy(mapping,apply=True)
     assert row(repository,'cameras')['owner_user_id'] is None
 
 
-def test_blocked_target_is_rejected(repository):
+def test_blocked_target_is_rejected(repository):  # [TC_CAM_078]
     with repository.begin() as conn:
         conn.execute(metadata.tables['users'].update().where(metadata.tables['users'].c.id==2).values(is_blocked=1))
     with pytest.raises(ValueError):
         assign_legacy([(1,'legacy')],apply=True)
 
 
-def test_username_mapping_parser():
+def test_username_mapping_parser():  # [TC_CAM_079]
     assert parse_assignment('1:legacy') == (1,'legacy')
     for invalid in ('0:legacy','1:','legacy','-1:legacy'):
         with pytest.raises(Exception):
             parse_assignment(invalid)
 
 
-def test_mid_apply_failure_rolls_back_earlier_camera(repository):
+def test_mid_apply_failure_rolls_back_earlier_camera(repository):  # [TC_CAM_080]
     with repository.begin() as conn:
         conn.execute(metadata.tables['cameras'].insert(), dict(id=3,name='Another old',source='0',created_at='now',is_active=0))
     original_execute = Connection.execute

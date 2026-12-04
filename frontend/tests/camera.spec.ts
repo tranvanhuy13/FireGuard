@@ -1,5 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
+
+async function deleteCameraAndVerify(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  camId: number,
+) {
+  const delRes = await request.delete(`/cameras/${camId}`, { headers });
+  expect(delRes.status()).toBe(200);
+  const listRes = await request.get('/cameras', { headers });
+  expect(listRes.status()).toBe(200);
+  const listData = await listRes.json();
+  expect(Array.isArray(listData.cameras)).toBe(true);
+  expect(listData.cameras.some((c: { id: number }) => c.id === camId)).toBe(false);
+}
 
 test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Camera Management & Detection Status)', () => {
   test.use({ baseURL: BACKEND_URL });
@@ -7,7 +21,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
 
   const headers = basicAuth(REAL_USER.username, REAL_USER.password);
 
-  test('CAM_01: Lấy danh sách camera (GET /cameras) trả về mảng danh sách hợp lệ với đủ schema', async ({ request }) => {
+  test('[TC_CAM_001] CAM_01: Lấy danh sách camera (GET /cameras) trả về mảng danh sách hợp lệ với đủ schema', async ({ request }) => {
     const seedRes = await request.post('/cameras', {
       headers,
       data: {
@@ -34,11 +48,11 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
       expect(seededCam).toHaveProperty('status');
       expect(seededCam).toHaveProperty('is_active');
     } finally {
-      await request.delete(`/cameras/${camId}`, { headers });
+      await deleteCameraAndVerify(request, headers, camId);
     }
   });
 
-  test('CAM_02: Tạo camera mới, cập nhật tên và trạng thái qua PUT /cameras/{id}', async ({ request }) => {
+  test('[TC_CAM_002] CAM_02: Tạo camera mới, cập nhật tên và trạng thái qua PUT /cameras/{id}', async ({ request }) => {
     // 1. Tạo camera tạm
     const addRes = await request.post('/cameras', {
       headers,
@@ -71,11 +85,11 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
       expect((await toggleRes.json()).message).toContain('enabled');
     } finally {
       // Dọn dẹp: Xóa camera tạm
-      await request.delete(`/cameras/${camId}`, { headers });
+      await deleteCameraAndVerify(request, headers, camId);
     }
   });
 
-  test('CAM_03: PUT /cameras/{id} với id không tồn tại trả về 404', async ({ request }) => {
+  test('[TC_CAM_003] CAM_03: PUT /cameras/{id} với id không tồn tại trả về 404', async ({ request }) => {
     const res = await request.put('/cameras/9999999', {
       headers,
       data: {
@@ -88,14 +102,14 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
     expect(data.detail).toBe('Camera not found');
   });
 
-  test('CAM_04: POST /cameras/{id}/toggle với id không tồn tại trả về 404', async ({ request }) => {
+  test('[TC_CAM_004] CAM_04: POST /cameras/{id}/toggle với id không tồn tại trả về 404', async ({ request }) => {
     const res = await request.post('/cameras/9999999/toggle?active=false', { headers });
     expect(res.status()).toBe(404);
     const data = await res.json();
     expect(data.detail).toBe('Camera not found');
   });
 
-  test('CAM_05: Hiển thị thực tế trạng thái AI Detection & Stale Expiry trên component CameraDetectionStatus', async ({ page }) => {
+  test('[TC_CAM_005] CAM_05: Hiển thị thực tế trạng thái AI Detection & Stale Expiry trên component CameraDetectionStatus', async ({ page }) => {
     const actor = { id: 1, username: 'cam_tester', email: 'cam@example.com', role: 'user', is_active: true };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     await page.addInitScript(profile => {
@@ -151,7 +165,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
     await expect(tile.getByText('35 ms')).toBeVisible();
   });
 
-  test('CAM_06: Luồng UI CRUD Camera đầy đủ tại /dashboard/cameras (Thêm, Sửa, Lọc trạng thái, Xóa có xác nhận)', async ({ page }) => {
+  test('[TC_CAM_006] CAM_06: Luồng UI CRUD Camera đầy đủ tại /dashboard/cameras (Thêm, Sửa, Lọc trạng thái, Xóa có xác nhận)', async ({ page }) => {
     const actor = { id: 1, username: 'cam_crud', email: 'crud@example.com', role: 'user', is_active: true };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     const cameras: Array<{ id: number; name: string; source: string; is_active: boolean; status: string }> = [
@@ -227,7 +241,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
     await expect(page.getByText('Lobby HLS Renamed')).toHaveCount(0);
   });
 
-  test('CAM_07: Validation biên cho API POST /cameras (chặn webcam 64/-1, file://, tên rỗng -> 422; cho phép webcam biên 0 và 63)', async ({ request }) => {
+  test('[TC_CAM_007] CAM_07: Validation biên cho API POST /cameras (chặn webcam 64/-1, file://, tên rỗng -> 422; cho phép webcam biên 0 và 63)', async ({ request }) => {
     for (const invalidPayload of [
       { name: 'Out of bounds high', source: '64' },
       { name: 'Negative webcam', source: '-1' },
@@ -244,7 +258,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
     try {
       expect(id).toBeDefined();
     } finally {
-      await request.delete(`/cameras/${id}`, { headers });
+      await deleteCameraAndVerify(request, headers, id);
     }
   });
 });

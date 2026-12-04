@@ -28,7 +28,7 @@ class S3UrlStoreTests(unittest.TestCase):
         self.stub.activate()
         self.addCleanup(self.stub.deactivate)
 
-    def test_presigned_download_preserves_api_path_and_region(self):
+    def test_presigned_download_preserves_api_path_and_region(self):  # [TC_HIS_031]
         self.stub.add_response("head_object", {}, {"Bucket": "fireguard", "Key": "snapshots/a b.jpg"})
         url = urlsplit(self.store.snapshot_url("snapshots/a b.jpg"))
         self.assertEqual(url.path, "/storage/v1/s3/fireguard/snapshots/a%20b.jpg")
@@ -38,7 +38,7 @@ class S3UrlStoreTests(unittest.TestCase):
         self.assertEqual(query["X-Amz-SignedHeaders"], ["host"])
         self.stub.assert_no_pending_responses()
 
-    def test_upload_download_delete_and_stream_close(self):
+    def test_upload_download_delete_and_stream_close(self):  # [TC_HIS_034]
         key = "snapshots/test.jpg"
         self.stub.add_response("put_object", {}, {
             "Bucket": "fireguard", "Key": key, "Body": b"jpeg", "ContentType": "image/jpeg"})
@@ -52,20 +52,20 @@ class S3UrlStoreTests(unittest.TestCase):
         self.store.delete(key)
         self.stub.assert_no_pending_responses()
 
-    def test_retention_deadline_is_rechecked_after_object_verification(self):
+    def test_retention_deadline_is_rechecked_after_object_verification(self):  # [TC_HIS_032]
         self.stub.add_response("head_object", {}, {"Bucket": "fireguard", "Key": "snapshots/expired.jpg"})
         with patch("app.storage.s3_url_store.time.time", return_value=200):
             with self.assertRaisesRegex(ValueError, "Snapshot expired"):
                 self.store.snapshot_url("snapshots/expired.jpg", expires_in=300, expires_at=100)
 
-    def test_missing_object_is_none_but_denied_is_an_error(self):
+    def test_missing_object_is_none_but_denied_is_an_error(self):  # [TC_HIS_029]
         self.stub.add_client_error("get_object", "NoSuchKey", http_status_code=404)
         self.assertIsNone(self.store.get("missing"))
         self.stub.add_client_error("get_object", "AccessDenied", http_status_code=403)
         with self.assertRaises(self.store._client_error):
             self.store.get("private")
 
-    def test_retention_lists_all_pages_only_periodic_prefix(self):
+    def test_retention_lists_all_pages_only_periodic_prefix(self):  # [TC_HIS_033]
         when = datetime(2026, 1, 1, tzinfo=timezone.utc)
         self.stub.add_response("list_objects_v2", {
             "IsTruncated": True, "NextContinuationToken": "next",
@@ -76,7 +76,7 @@ class S3UrlStoreTests(unittest.TestCase):
         self.assertEqual(list(self.store.list_periodic()), [
             ("snapshots/periodic_a.jpg", when.timestamp(), 4)])
 
-    def test_model_download_closes_body_and_writes_bytes(self):
+    def test_model_download_closes_body_and_writes_bytes(self):  # [TC_HIS_030]
         source = io.BytesIO(b"model")
         self.stub.add_response("get_object", {"Body": StreamingBody(source, 5)})
         with tempfile.TemporaryDirectory() as folder:
@@ -86,7 +86,7 @@ class S3UrlStoreTests(unittest.TestCase):
                 self.assertEqual(result.read(), b"model")
         self.assertTrue(source.closed)
 
-    def test_bad_endpoints_and_expiration_are_rejected(self):
+    def test_bad_endpoints_and_expiration_are_rejected(self):  # [TC_HIS_028]
         for value in ("", "https://u:p@example.com", "https://example.com?key=secret", "ftp://example.com"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 endpoint_url(value)

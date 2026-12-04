@@ -8,7 +8,7 @@ from scripts import start_server
 
 
 @pytest.mark.parametrize("failure", [False, True])
-def test_migration_uses_locked_connection_and_always_releases(failure):
+def test_migration_uses_locked_connection_and_always_releases(failure):  # [TC_SYS_026, TC_SYS_027]
     connection = MagicMock()
     connection.execute.return_value.scalar.return_value = 1
     engine = MagicMock()
@@ -29,7 +29,7 @@ def test_migration_uses_locked_connection_and_always_releases(failure):
         dispose.assert_called_once()
 
 
-def test_lock_timeout_never_attempts_migration():
+def test_lock_timeout_never_attempts_migration():  # [TC_SYS_028]
     engine = MagicMock()
     engine.connect.return_value.__enter__.return_value.execute.return_value.scalar.return_value = 0
     with patch("app.db.engine.get_engine", return_value=engine), \
@@ -39,7 +39,7 @@ def test_lock_timeout_never_attempts_migration():
         upgrade.assert_not_called()
 
 
-def test_failed_migration_never_opens_api_port():
+def test_failed_migration_never_opens_api_port():  # [TC_SYS_029]
     with patch.object(start_server.os, "chdir"), \
          patch.object(start_server, "migrate", side_effect=RuntimeError("failed")), \
          patch.object(start_server.os, "execv") as execute:
@@ -48,7 +48,7 @@ def test_failed_migration_never_opens_api_port():
         execute.assert_not_called()
 
 
-def test_startup_migrates_before_exec_and_uses_render_port(monkeypatch):
+def test_startup_migrates_before_exec_and_uses_render_port(monkeypatch):  # [TC_SYS_030]
     monkeypatch.setenv("PORT", "10000")
     calls = []
     with patch.object(start_server.os, "chdir"), \
@@ -68,7 +68,7 @@ def migration():
     return module
 
 
-def test_partial_index_migration_can_resume():
+def test_partial_index_migration_can_resume():  # [TC_SYS_031]
     module = migration()
     inspector = MagicMock()
     inspector.get_indexes.side_effect = [[{"name": "events_owner_source_time_id",
@@ -80,7 +80,7 @@ def test_partial_index_migration_can_resume():
     create.assert_called_once_with("audit_timestamp_id", "audit_log", ["timestamp", "id"])
 
 
-def test_unexpected_existing_index_definition_is_rejected():
+def test_unexpected_existing_index_definition_is_rejected():  # [TC_SYS_032]
     module = migration()
     inspector = MagicMock()
     inspector.get_indexes.return_value = [{"name": "events_owner_source_time_id", "column_names": ["id"]}]
@@ -99,7 +99,7 @@ def test_unexpected_existing_index_definition_is_rejected():
     ("99999", ValueError),
     ("not-a-port", ValueError),
 ])
-def test_startup_rejects_out_of_range_or_non_integer_ports(monkeypatch, bad_port, exc_type):
+def test_startup_rejects_out_of_range_or_non_integer_ports(monkeypatch, bad_port, exc_type):  # [TC_SYS_033..TC_SYS_037]
     monkeypatch.setenv("PORT", bad_port)
     with patch.object(start_server.os, "chdir"), \
          patch.object(start_server, "migrate") as run_migrate, \
@@ -111,7 +111,7 @@ def test_startup_rejects_out_of_range_or_non_integer_ports(monkeypatch, bad_port
 
 
 @pytest.mark.parametrize("valid_port", ["1", "8000", "65535"])
-def test_startup_accepts_boundary_ports(monkeypatch, valid_port):
+def test_startup_accepts_boundary_ports(monkeypatch, valid_port):  # [TC_SYS_038, TC_SYS_039, TC_SYS_040]
     monkeypatch.setenv("PORT", valid_port)
     with patch.object(start_server.os, "chdir"), \
          patch.object(start_server, "migrate"), \
@@ -120,7 +120,7 @@ def test_startup_accepts_boundary_ports(monkeypatch, valid_port):
     assert valid_port in execute.call_args.args[1]
 
 
-def test_lock_null_return_is_rejected_and_offline_mode_creates_both_indexes():
+def test_lock_null_return_is_rejected_and_offline_mode_creates_both_indexes():  # [TC_SYS_041]
     # GET_LOCK returning None (e.g. null scalar) must also raise RuntimeError
     engine = MagicMock()
     engine.connect.return_value.__enter__.return_value.execute.return_value.scalar.return_value = None
