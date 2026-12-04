@@ -251,7 +251,7 @@ export default function CamerasPage() {
 
       <AnimatePresence>
         {showAddModal && (
-          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <motion.div initial={{y:50, opacity:0}} animate={{y:0, opacity:1}} exit={{y:50, opacity:0}} className="bg-white rounded-lg p-6 max-w-md w-full shadow-xl">
               <h2 className="text-xl font-bold mb-4">{editingCamera ? (t.pages.cameras.edit || 'Edit Camera') : t.pages.cameras.addCamera}</h2>
               <div className="space-y-4">
@@ -282,7 +282,7 @@ export default function CamerasPage() {
         )}
 
         {deletingCamera && (
-          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <motion.div initial={{scale:0.95, opacity:0}} animate={{scale:1, opacity:1}} exit={{scale:0.95, opacity:0}} className="bg-white rounded-lg p-6 max-w-sm w-full shadow-xl text-center">
               <h2 className="text-xl font-bold mb-2 text-red-600">{t.pages.cameras.delete}</h2>
               <p className="mb-6">{t.camera.confirmDelete || 'Are you sure you want to delete this camera?'}</p>
