@@ -64,7 +64,7 @@ class RecipientPermissionsTests(unittest.TestCase):
     def body(self, channel="telegram"):
         return {"channel": channel, "friendlyName": "Team", "chatId": "-123456", "active": True}
 
-    def test_user_lists_and_adds_both_kinds_and_channels(self):
+    def test_user_lists_and_adds_both_kinds_and_channels(self):  # [TC_NOTIF_026]
         for kind in ("accounts", "groups"):
             with self.subTest(kind=kind):
                 self.assertEqual(self.client.get(f"/notifications/{kind}", headers=self.headers).status_code, 200)
@@ -76,7 +76,7 @@ class RecipientPermissionsTests(unittest.TestCase):
         self.mocks[8].assert_not_called()
         self.mocks[9].assert_not_called()
 
-    def test_user_manages_only_owned_recipients(self):
+    def test_user_manages_only_owned_recipients(self):  # [TC_NOTIF_027]
         self.assertEqual(self.client.put("/notifications/accounts/saved", json=self.body(), headers=self.headers).status_code, 200)
         self.mocks[5].assert_called_with("accounts", routes.TargetBody(**self.body()), "saved", owner_user_id=1)
         self.assertEqual(self.client.post("/notifications/accounts/saved/test", headers=self.headers).status_code, 200)
@@ -84,7 +84,7 @@ class RecipientPermissionsTests(unittest.TestCase):
         self.assertEqual(self.client.delete("/notifications/accounts/saved", headers=self.headers).status_code, 200)
         self.mocks[6].assert_called_with("accounts", "saved", owner_user_id=1)
 
-    def test_foreign_recipients_hidden_for_both_roles(self):
+    def test_foreign_recipients_hidden_for_both_roles(self):  # [TC_NOTIF_023]
         for role in ("user", "admin"):
             self.actor.role = role
             self.mocks[4].return_value = []
@@ -97,7 +97,7 @@ class RecipientPermissionsTests(unittest.TestCase):
         self.mocks[8].assert_not_called()
         self.mocks[9].assert_not_called()
 
-    def test_anonymous_blocked_unverified_and_invalid_role_rejected(self):
+    def test_anonymous_blocked_unverified_and_invalid_role_rejected(self):  # [TC_NOTIF_022]
         self.assertEqual(self.client.get("/notifications/accounts").status_code, 401)
         for field, value in (("is_blocked", True), ("is_active", False), ("role", "unknown")):
             original = getattr(self.actor, field)
@@ -110,21 +110,21 @@ class RecipientPermissionsTests(unittest.TestCase):
             setattr(self.actor, field, original)
         self.mocks[5].assert_not_called()
 
-    def test_admin_management_and_explicit_test_still_work(self):
+    def test_admin_management_and_explicit_test_still_work(self):  # [TC_NOTIF_021]
         self.actor.role = "admin"
         self.assertEqual(self.client.put("/notifications/accounts/saved", json=self.body(), headers=self.headers).status_code, 200)
         self.assertEqual(self.client.delete("/notifications/accounts/saved", headers=self.headers).status_code, 200)
         self.assertEqual(self.client.post("/notifications/accounts/saved/test", headers=self.headers).json()["status"], "sent")
         self.mocks[9].assert_called_once()
 
-    def test_invalid_input_duplicate_and_capacity(self):
+    def test_invalid_input_duplicate_and_capacity(self):  # [TC_NOTIF_025]
         invalid = {**self.body(), "chatId": "bad id"}
         self.assertEqual(self.client.post("/notifications/accounts", json=invalid, headers=self.headers).status_code, 422)
         for error in (IntegrityError("insert", {}, Exception("duplicate")), ValueError("A channel supports at most 20 saved recipients")):
             self.mocks[5].side_effect = error
             self.assertEqual(self.client.post("/notifications/accounts", json=self.body(), headers=self.headers).status_code, 409)
 
-    def test_users_cannot_read_or_write_bot_configuration(self):
+    def test_users_cannot_read_or_write_bot_configuration(self):  # [TC_NOTIF_028]
         self.database.get_setting.return_value = "true"
         result = self.client.get("/settings", headers=self.headers)
         self.assertEqual(result.json(), {"settings": {"alarm_sound_enabled": "true"}})
@@ -135,7 +135,7 @@ class RecipientPermissionsTests(unittest.TestCase):
         self.database.set_setting.assert_not_called()
         self.assertEqual(self.client.post("/settings", json={"key": "alarm_sound_enabled", "value": "false"}, headers=self.headers).status_code, 200)
 
-    def test_global_test_delivery_also_requires_admin(self):
+    def test_global_test_delivery_also_requires_admin(self):  # [TC_NOTIF_024]
         self.assertEqual(self.client.post("/test-notification").status_code, 401)
         self.assertEqual(self.client.post("/test-notification", headers=self.headers).status_code, 403)
         self.notification.trigger_notifications.assert_not_called()
@@ -143,7 +143,7 @@ class RecipientPermissionsTests(unittest.TestCase):
         self.assertEqual(self.client.post("/test-notification", headers=self.headers).status_code, 200)
         self.notification.trigger_notifications.assert_called_once()
 
-    def test_admin_configuration_remains_available_and_masks_tokens(self):
+    def test_admin_configuration_remains_available_and_masks_tokens(self):  # [TC_NOTIF_020]
         self.actor.role = "admin"
         self.database.get_all_settings.return_value = {"telegram_bot_token": "test-secret"}
         self.database.get_setting.side_effect = lambda key, default=None: default

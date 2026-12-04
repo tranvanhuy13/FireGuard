@@ -8,7 +8,7 @@ from app.notifications.service import build_alert_message, send_telegram
 
 
 class AlertMessageTests(unittest.TestCase):
-    def test_camera_hazard_and_single_line_name(self):
+    def test_camera_hazard_and_single_line_name(self):  # [TC_NOTIF_008]
         for kind, heading in (("fire", "CHÁY"), ("smoke", "KHÓI")):
             body = build_alert_message(kind, .968, camera_name="Kho hàng\n\n  Cửa Đông")
             self.assertIn(heading, body)
@@ -18,17 +18,17 @@ class AlertMessageTests(unittest.TestCase):
             self.assertNotIn("video tải lên", body)
             self.assertLessEqual(len(body.encode("utf-16-le")) // 2, 1024)
 
-    def test_long_names_stay_under_photo_caption_limit(self):
+    def test_long_names_stay_under_photo_caption_limit(self):  # [TC_NOTIF_009]
         body = build_alert_message("smoke", 1, camera_name="ậ" * 500)
         self.assertLessEqual(len(body.encode("utf-16-le")) // 2, 1024)
 
-    def test_sample_is_unambiguously_a_test(self):
+    def test_sample_is_unambiguously_a_test(self):  # [TC_NOTIF_011]
         body = build_alert_message("fire", .968, camera_name="Camera thử nghiệm", is_test=True)
         self.assertTrue(body.startswith("[TEST FIREGUARD — KHÔNG PHẢI BÁO CHÁY]"))
         self.assertIn("Dữ liệu minh họa", body)
         self.assertNotIn("kiểm tra khu vực ngay", body)
 
-    def test_approved_test_message_layout(self):
+    def test_approved_test_message_layout(self):  # [TC_NOTIF_007]
         body = build_alert_message("fire", .968, camera_name="Kho hàng · Cửa phía Đông (minh họa)", is_test=True)
         lines = body.splitlines()
         self.assertEqual(lines[2], "🔥 CẢNH BÁO PHÁT HIỆN CHÁY")
@@ -36,12 +36,12 @@ class AlertMessageTests(unittest.TestCase):
         self.assertEqual(lines[5], "Camera: Kho hàng · Cửa phía Đông (minh họa)")
         self.assertTrue(body.endswith("Đây là thông báo thử. Không có sự cố thực tế được báo qua tin nhắn này."))
 
-    def test_plain_text_keeps_camera_name_literal(self):
+    def test_plain_text_keeps_camera_name_literal(self):  # [TC_NOTIF_010]
         body = build_alert_message("fire", .968, camera_name='<b>Kho</b> & Cửa Đông')
         self.assertIn('Camera: <b>Kho</b> & Cửa Đông', body)
         self.assertNotIn('<b>FireGuard', body)
 
-    def test_telegram_plain_text_is_used_for_photo_and_text(self):
+    def test_telegram_plain_text_is_used_for_photo_and_text(self):  # [TC_NOTIF_012]
         config = {"token": "test-token", "chat_id": "12345"}
         message = build_alert_message("smoke", .9, camera_name='A < B')
         with tempfile.TemporaryDirectory() as directory:

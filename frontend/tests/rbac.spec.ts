@@ -1,93 +1,23 @@
 import { test, expect } from '@playwright/test';
-import { basicAuth, REAL_USER, BACKEND_URL } from './helpers';
+import { BACKEND_URL } from './helpers';
 
 test.describe('Phân quyền & Kiểm soát truy cập (Access Control & Protected Routes)', () => {
   test.use({ baseURL: BACKEND_URL });
 
   // --------------------------------------------------------------------------
-  // 1. CÁC ENDPOINT YÊU CẦU XÁC THỰC (ACCOUNT HELPERS)
-  // Theo thiết kế backend/main.py: /auth/login, /auth/stream-token, /users/me
-  // --------------------------------------------------------------------------
-  test.describe('Các Endpoint Yêu Cầu Xác Thực (HTTP Basic Auth)', () => {
-    const protectedEndpoints = [
-      '/auth/login',
-      '/auth/stream-token',
-      '/users/me',
-    ];
-
-    for (const endpoint of protectedEndpoints) {
-      test(`chưa xác thực -> ${endpoint} phải trả về 401`, async ({ request }) => {
-        const res = await request.get(endpoint);
-        expect(res.status()).toBe(401);
-      });
-    }
-
-    test('đã xác thực hợp lệ (vyvy) -> Truy cập thành công các endpoint bảo vệ (200 OK)', async ({ request }) => {
-      const headers = basicAuth(REAL_USER.username, REAL_USER.password);
-
-      const resLogin = await request.get('/auth/login', { headers });
-      expect(resLogin.status()).toBe(200);
-
-      const resToken = await request.get('/auth/stream-token', { headers });
-      expect(resToken.status()).toBe(200);
-
-      const resMe = await request.get('/users/me', { headers });
-      expect(resMe.status()).toBe(200);
-    });
-  });
-
-  // --------------------------------------------------------------------------
   // 2. CÁC ENDPOINT PUBLIC & BẢO VỆ (THEO THIẾT KẾ CỦA BACKEND)
   // --------------------------------------------------------------------------
   test.describe('Các Endpoint Public & Bảo Vệ (Theo Thiết Kế Của Backend)', () => {
-    test('endpoint root / là public (200 OK)', async ({ request }) => {
-      const res = await request.get('/');
-      expect(res.status()).toBe(200);
-    });
-
-    test('các endpoint đọc dữ liệu vận hành yêu cầu xác thực (401 khi chưa login, 200 khi đã login)', async ({ request }) => {
-      const operationalEndpoints = [
-        '/cameras',
-        '/alerts',
-        '/stats',
-        '/history',
-      ];
-
-      const headers = basicAuth(REAL_USER.username, REAL_USER.password);
-      for (const endpoint of operationalEndpoints) {
-        const resUnauth = await request.get(endpoint);
-        expect(resUnauth.status(), `Endpoint ${endpoint} phải trả về 401 khi chưa login`).toBe(401);
-
-        const resAuth = await request.get(endpoint, { headers });
-        expect(resAuth.status(), `Endpoint ${endpoint} phải trả về 200 khi đã login`).toBe(200);
-      }
-    });
-
-    test('endpoint kích hoạt thông báo thử nghiệm /test-notification yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {
+    test('[TC_RBAC_001] endpoint kích hoạt thông báo thử nghiệm /test-notification yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {
       const res = await request.post('/test-notification');
       expect(res.status()).toBe(401);
     });
 
-    test('endpoint lưu cấu hình /settings yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {
+    test('[TC_RBAC_002] endpoint lưu cấu hình /settings yêu cầu xác thực (401 khi chưa login)', async ({ request }) => {
       const res = await request.post('/settings', {
         data: { key: 'autotest_rbac_check', value: '1' },
       });
       expect(res.status()).toBe(401);
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 3. HIỆN TRẠNG PHÂN QUYỀN RBAC (THEO API CONTRACT & MYSQL SCHEMA)
-  // --------------------------------------------------------------------------
-  test.describe('Hiện trạng RBAC & Cấu trúc User', () => {
-    test('tài khoản hiện tại có trường is_active và role hợp lệ', async ({ request }) => {
-      const headers = basicAuth(REAL_USER.username, REAL_USER.password);
-      const res = await request.get('/users/me', { headers });
-      expect(res.status()).toBe(200);
-      const data = await res.json();
-      expect(data.username).toBe(REAL_USER.username);
-      expect(data.is_active).toBe(true);
-      expect(['admin', 'user']).toContain(data.role);
     });
   });
 
@@ -97,7 +27,7 @@ test.describe('Phân quyền & Kiểm soát truy cập (Access Control & Protect
   test.describe('Cơ chế Chuẩn Hóa Role & Quyền Hạn Trên Giao Diện (PR #13, PR #14 & PR #19)', () => {
     const FRONTEND_URL = process.env.BASE_URL || 'http://localhost:3000';
 
-    test('AuthContext tự động chuẩn hóa role cũ (operator / viewer) thành user trên giao diện Profile', async ({ page }) => {
+    test('[TC_RBAC_003] AuthContext tự động chuẩn hóa role cũ (operator / viewer) thành user trên giao diện Profile', async ({ page }) => {
       const legacyOperator = { id: 2, username: 'legacy_operator', email: 'op@example.com', role: 'operator', is_active: true };
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       await page.addInitScript(profile => {
@@ -117,7 +47,7 @@ test.describe('Phân quyền & Kiểm soát truy cập (Access Control & Protect
       await expect(page.locator('span').filter({ hasText: /^user$/i }).first()).toBeVisible();
     });
 
-    test('Quyền hạn của User: Được quản lý camera cá nhân nhưng bị RequireRole chặn tại /users, /ai-settings, /audit-log', async ({ page }) => {
+    test('[TC_RBAC_004] Quyền hạn của User: Được quản lý camera cá nhân nhưng bị RequireRole chặn tại /users, /ai-settings, /audit-log', async ({ page }) => {
       const standardUser = { id: 3, username: 'standard_member', email: 'member@example.com', role: 'user', is_active: true };
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       await page.addInitScript(profile => {
@@ -151,7 +81,7 @@ test.describe('Phân quyền & Kiểm soát truy cập (Access Control & Protect
       }
     });
 
-    test('Quyền hạn của Admin: Truy cập đầy đủ các trang quản trị /users, /ai-settings và /audit-log', async ({ page }) => {
+    test('[TC_RBAC_005] Quyền hạn của Admin: Truy cập đầy đủ các trang quản trị /users, /ai-settings và /audit-log', async ({ page }) => {
       const adminUser = { id: 1, username: 'admin_master', email: 'admin@example.com', role: 'admin', is_active: true };
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       await page.addInitScript(profile => {

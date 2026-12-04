@@ -26,7 +26,7 @@ def event_database():
     engine.dispose()
 
 
-def test_history_can_retrieve_old_events_and_preserves_camera_identity(event_database):
+def test_history_can_retrieve_old_events_and_preserves_camera_identity(event_database):  # [TC_HIS_014]
     first = database.search_events(10, 0)
     old = database.search_events(10, 60)
     assert first["total"] == 65
@@ -36,7 +36,7 @@ def test_history_can_retrieve_old_events_and_preserves_camera_identity(event_dat
     assert database.search_events(search="% OR 1=1")["total"] == 0
 
 
-def test_export_watermark_ignores_new_insertions(event_database):
+def test_export_watermark_ignores_new_insertions(event_database):  # [TC_HIS_015]
     initial = database.search_events(50)
     database.add_event("smoke", 0.8, camera_id=99, camera_name="New camera")
     old = database.search_events(50, 50, max_id=initial["max_id"])
@@ -44,7 +44,7 @@ def test_export_watermark_ignores_new_insertions(event_database):
     assert len(old["events"]) == 15
 
 
-def test_status_endpoint_persists_actor_and_validates_contract(event_database):
+def test_status_endpoint_persists_actor_and_validates_contract(event_database):  # [TC_HIS_016]
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_db] = lambda: None
@@ -62,7 +62,7 @@ def test_status_endpoint_persists_actor_and_validates_contract(event_database):
         assert client.get("/history?sort=bad").status_code == 422
 
 
-def test_history_empty_table_wildcard_escaping_and_invalid_sort(event_database):
+def test_history_empty_table_wildcard_escaping_and_invalid_sort(event_database):  # [TC_HIS_017]
     # Wildcard escaping for %, _, ! and Unicode camera names
     database.add_event("fire", 0.95, camera_id=77, camera_name="Kho_Hàng_100%!_A", owner_user_id=1)
     assert database.search_events(search="100%!", owner_user_id=1)["total"] == 1

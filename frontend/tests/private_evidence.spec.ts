@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
-test('Fire Alert downloads signed camera evidence directly and handles expiration', async ({ page }) => {
+test('[TC_HIS_007] Fire Alert downloads signed camera evidence directly and handles expiration', async ({ page }) => {
   const actor = { id: 1, username: 'owner', email: 'test@example.com', role: 'user', is_active: true };
   await page.addInitScript(user => {
     sessionStorage.setItem('auth_header', 'Basic dGVzdDp0ZXN0');

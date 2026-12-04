@@ -32,14 +32,14 @@ class LauncherReadinessTests(TestCase):
         self.assertEqual(response.headers["access-control-allow-origin"], "*")
         self.assertEqual(response.headers["cache-control"], "no-store")
 
-    def test_launcher_can_read_ready_without_joining_api_allowlist(self):
+    def test_launcher_can_read_ready_without_joining_api_allowlist(self):  # [TC_SYS_009]
         response = self.client.get("/health/ready", headers={"Origin": "https://launcher.example.com"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ready", "database": "mysql"})
         self.check_headers(response)
         self.database.init_db.assert_called_once()
 
-    def test_unavailable_database_does_not_report_ready(self):
+    def test_unavailable_database_does_not_report_ready(self):  # [TC_SYS_011]
         self.database.init_db.side_effect = RuntimeError("private database error")
         response = self.client.get("/health/ready", headers={"Origin": "https://launcher.example.com"})
         self.assertEqual(response.status_code, 503)
@@ -48,7 +48,7 @@ class LauncherReadinessTests(TestCase):
         self.assertNotIn("private database error", response.text)
         self.check_headers(response)
 
-    def test_read_root_returns_ok_message(self):
+    def test_read_root_returns_ok_message(self):  # [TC_SYS_010]
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok", "message": "Fire Detection System API is running"})

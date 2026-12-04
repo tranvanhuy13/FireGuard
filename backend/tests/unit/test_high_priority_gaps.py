@@ -29,7 +29,7 @@ class TestFireDetector:
             from app.detection.detector import FireDetector
             return FireDetector
 
-    def test_init_requires_both_fire_and_smoke_classes(self):
+    def test_init_requires_both_fire_and_smoke_classes(self):  # [TC_DET_006]
         missing_smoke_model = Mock(names={0: "fire", 1: "person"})
         FireDetector = self._import_detector(Mock(return_value=missing_smoke_model))
         with pytest.raises(ValueError, match="fire and smoke"):
@@ -40,7 +40,7 @@ class TestFireDetector:
         with pytest.raises(ValueError, match="fire and smoke"):
             FireDetector("empty.pt")
 
-    def test_process_frame_extracts_detections_and_handles_empty_results(self):
+    def test_process_frame_extracts_detections_and_handles_empty_results(self):  # [TC_DET_007]
         box1 = SimpleNamespace(cls=[0], conf=[0.87], xyxy=[_FakeTensor([10.0, 20.0, 100.0, 200.0])])
         box2 = SimpleNamespace(cls=[1], conf=[0.42], xyxy=[_FakeTensor([5.0, 6.0, 50.0, 60.0])])
         fake_model = Mock(names={0: "Fire", 1: "Smoke"})
@@ -66,7 +66,7 @@ class TestFireDetector:
 
 
 class TestCameraStreaming:
-    def test_generate_camera_stream_sends_frame_and_stops_on_disconnect(self):
+    def test_generate_camera_stream_sends_frame_and_stops_on_disconnect(self):  # [TC_DET_008]
         cam = SimpleNamespace(running=True, is_active=True, owner_user_id=1)
         mgr = SimpleNamespace(
             cameras={10: cam},
@@ -91,7 +91,7 @@ class TestCameraStreaming:
         assert len(chunks) == 1
         assert b"Content-Type: image/jpeg\r\n\r\n\xff\xd8JPEG\r\n" in chunks[0]
 
-    def test_generate_camera_stream_stops_for_inactive_or_wrong_owner_or_expired_token(self):
+    def test_generate_camera_stream_stops_for_inactive_or_wrong_owner_or_expired_token(self):  # [TC_DET_009]
         req = SimpleNamespace(query_params={"token": "tok"}, is_disconnected=AsyncMock(return_value=False))
 
         for cam, auth_user in [
@@ -110,7 +110,7 @@ class TestCameraStreaming:
             assert asyncio.run(collect()) == []
             mgr.get_jpeg.assert_not_called()
 
-    def test_video_feed_default_returns_404_when_no_owned_camera(self):
+    def test_video_feed_default_returns_404_when_no_owned_camera(self):  # [TC_DET_010]
         mgr = SimpleNamespace(cameras={1: SimpleNamespace(owner_user_id=99)})
         req = SimpleNamespace()
         with patch.object(cam_streaming, "runtime", SimpleNamespace(camera_manager=mgr)):
@@ -118,7 +118,7 @@ class TestCameraStreaming:
                 asyncio.run(cam_streaming.video_feed_default(req, current_user=SimpleNamespace(id=1)))
             assert exc.value.status_code == 404
 
-    def test_ws_detections_isolates_owner_and_exits_on_reauth_failure(self):
+    def test_ws_detections_isolates_owner_and_exits_on_reauth_failure(self):  # [TC_DET_011]
         mgr = SimpleNamespace(
             cameras={
                 1: SimpleNamespace(owner_user_id=10),
@@ -155,7 +155,7 @@ class TestCameraStreaming:
 
 
 class TestListTimingMiddleware:
-    def test_adds_server_timing_and_no_store_on_list_endpoints_only(self):
+    def test_adds_server_timing_and_no_store_on_list_endpoints_only(self):  # [TC_SYS_007]
         async def app(scope, receive, send):
             await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
             await send({"type": "http.response.body", "body": b"{}"})
@@ -178,7 +178,7 @@ class TestListTimingMiddleware:
         assert b"server-timing" not in headers_other
         assert b"cache-control" not in headers_other
 
-    def test_propagates_downstream_exception(self):
+    def test_propagates_downstream_exception(self):  # [TC_SYS_008]
         async def failing_app(scope, receive, send):
             raise RuntimeError("db timeout")
 

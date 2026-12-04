@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
-test('history debounces search and reuses a recently visited page', async ({ page }) => {
+test('[TC_HIS_006] history debounces search and reuses a recently visited page', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('auth_header', 'Bearer offline-session');
     sessionStorage.setItem('user_profile', JSON.stringify({ id: '1', username: 'admin', role: 'admin' }));
@@ -42,7 +42,7 @@ test('history debounces search and reuses a recently visited page', async ({ pag
   expect(queries.filter(query => query.get('search'))).toHaveLength(1);
 });
 
-test('audit requests server pages, debounces filters and exports all matching records', async ({ page }) => {
+test('[TC_AUD_006] audit requests server pages, debounces filters and exports all matching records', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('auth_header', 'Bearer offline-session');
     sessionStorage.setItem('user_profile', JSON.stringify({ id: '1', username: 'admin', role: 'admin' }));

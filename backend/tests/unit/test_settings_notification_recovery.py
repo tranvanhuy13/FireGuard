@@ -33,7 +33,7 @@ def wait_for(predicate):
 
 
 class SettingsRecoveryTests(unittest.TestCase):
-    def test_all_frame_settings_use_one_query_and_copies_are_isolated(self):
+    def test_all_frame_settings_use_one_query_and_copies_are_isolated(self):  # [TC_CFG_009]
         loader = Mock(return_value={"fire_threshold": "80"})
         cache = SettingsCache(loader)
         for _ in range(20):
@@ -43,7 +43,7 @@ class SettingsRecoveryTests(unittest.TestCase):
         self.assertEqual(cache.snapshot()["fire_threshold"], "80")
         loader.assert_called_once()
 
-    def test_stale_settings_survive_disconnect_and_refresh_after_recovery(self):
+    def test_stale_settings_survive_disconnect_and_refresh_after_recovery(self):  # [TC_CFG_013]
         loader = Mock(side_effect=[{"fire_threshold": "80"}, disconnect(), {"fire_threshold": "90"}])
         cache = SettingsCache(loader, ttl=0)
         self.assertEqual(cache.snapshot()["fire_threshold"], "80")
@@ -53,7 +53,7 @@ class SettingsRecoveryTests(unittest.TestCase):
         wait_for(lambda: not cache._refreshing)
         self.assertEqual(cache.peek()["fire_threshold"], "90")
 
-    def test_slow_refresh_does_not_block_frames_or_overwrite_committed_write(self):
+    def test_slow_refresh_does_not_block_frames_or_overwrite_committed_write(self):  # [TC_CFG_012]
         entered, release = threading.Event(), threading.Event()
 
         def load():
@@ -77,13 +77,13 @@ class SettingsRecoveryTests(unittest.TestCase):
         wait_for(lambda: not cache._refreshing)
         self.assertEqual(cache.peek()["fire_threshold"], "95")
 
-    def test_cold_failure_is_not_replaced_by_invented_settings(self):
+    def test_cold_failure_is_not_replaced_by_invented_settings(self):  # [TC_CFG_010]
         cache = SettingsCache(Mock(side_effect=disconnect()))
         with self.assertRaises(OperationalError):
             cache.snapshot()
         self.assertEqual(cache.peek(), {})
 
-    def test_disconnected_read_retries_once_and_never_replays_writes(self):
+    def test_disconnected_read_retries_once_and_never_replays_writes(self):  # [TC_CFG_011]
         first, second = Mock(), Mock()
         first.__enter__ = Mock(side_effect=disconnect())
         first.__exit__ = Mock(return_value=False)
@@ -116,7 +116,7 @@ class NotificationRecoveryTests(unittest.TestCase):
             "saved_targets": True,
         }
 
-    def test_one_channel_config_failure_does_not_block_other_channel(self):
+    def test_one_channel_config_failure_does_not_block_other_channel(self):  # [TC_NOTIF_056]
         def config(channel, owner_user_id=None):
             if channel == "zalo":
                 raise disconnect()
@@ -130,7 +130,7 @@ class NotificationRecoveryTests(unittest.TestCase):
         self.assertEqual(result["telegram"]["status"], "sent")
         sender.assert_called_once()
 
-    def test_both_channels_prepare_correct_text_requests_without_database_rereads(self):
+    def test_both_channels_prepare_correct_text_requests_without_database_rereads(self):  # [TC_NOTIF_054]
         response = Mock(status_code=200, json=lambda: {"ok": True})
         with patch("app.notifications.service.channel_config", side_effect=self.config) as configuration, \
              patch("app.notifications.service.requests.post", return_value=response) as post:
@@ -145,7 +145,7 @@ class NotificationRecoveryTests(unittest.TestCase):
         self.assertIn("api.telegram.org", telegram.args[0])
         self.assertEqual(telegram.kwargs["data"]["chat_id"], "-123456")
 
-    def test_provider_rejection_redaction_never_uses_the_database(self):
+    def test_provider_rejection_redaction_never_uses_the_database(self):  # [TC_NOTIF_058]
         response = Mock(
             status_code=403,
             headers={},
@@ -170,7 +170,7 @@ class NotificationRecoveryTests(unittest.TestCase):
         for value in ("secret-token", "alpha-chat", "https://example.com/private"):
             self.assertNotIn(value, details["description"])
 
-    def test_photo_rejection_falls_back_but_bad_credentials_do_not(self):
+    def test_photo_rejection_falls_back_but_bad_credentials_do_not(self):  # [TC_NOTIF_057]
         import tempfile
 
         with tempfile.TemporaryDirectory() as directory:
@@ -194,7 +194,7 @@ class NotificationRecoveryTests(unittest.TestCase):
                 self.assertEqual(post.call_count, count)
                 self.assertEqual(ok, count == 2)
 
-    def test_timeout_and_rate_limit_are_reported_in_details(self):
+    def test_timeout_and_rate_limit_are_reported_in_details(self):  # [TC_NOTIF_059]
         with patch("app.notifications.service.requests.post", side_effect=requests.Timeout()):
             details = {}
             notification._post("https://example.invalid", details=details, request_attempts=1)
@@ -206,7 +206,7 @@ class NotificationRecoveryTests(unittest.TestCase):
         self.assertEqual(details["reason"], "rate_limited")
         self.assertEqual(details["retry_after"], 12)
 
-    def test_global_test_reports_actual_bot_outcomes_instead_of_false_success(self):
+    def test_global_test_reports_actual_bot_outcomes_instead_of_false_success(self):  # [TC_NOTIF_055]
         source = application_source()
         function = next(node for node in ast.parse(source).body if getattr(node, "name", None) == "test_notification")
         function.decorator_list = []
