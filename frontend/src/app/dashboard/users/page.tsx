@@ -129,7 +129,7 @@ export default function UsersPage() {
                     <td className="p-4">
                       <span
                         data-status={u.status}
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${u.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+                        className={`px-2 py-1 rounded-full text-xs font-medium ${u.status === 'active' ? 'bg-green-100 text-green-700' : u.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}
                       >
                         {getStatusLabel(u.status)}
                       </span>
