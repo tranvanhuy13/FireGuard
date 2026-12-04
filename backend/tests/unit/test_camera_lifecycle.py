@@ -52,7 +52,7 @@ class CameraRetryTests(unittest.TestCase):
         self.camera.is_active = True
         self.camera.status = 'connecting'
 
-    def test_retry_is_capped_and_repeated_failures_do_not_spam_warnings(self):
+    def test_retry_is_capped_and_repeated_failures_do_not_spam_warnings(self):  # [TC_CAM_085]
         with patch.object(cm, 'logger') as log:
             for _ in range(6):
                 self.camera._wait_for_retry(0, 'open failed')
@@ -63,14 +63,14 @@ class CameraRetryTests(unittest.TestCase):
         self.assertTrue(self.camera.is_active)
         self.assertEqual(self.camera.status, 'disconnected')
 
-    def test_stale_failure_does_not_change_new_session_or_wait(self):
+    def test_stale_failure_does_not_change_new_session_or_wait(self):  # [TC_CAM_086]
         self.camera._generation = 1
         self.camera._wait_for_retry(0, 'open failed')
         self.assertEqual(self.camera.status, 'connecting')
         self.assertEqual(self.camera._reconnect_failures, 0)
         self.camera._wake.wait.assert_not_called()
 
-    def test_first_frame_resets_backoff(self):
+    def test_first_frame_resets_backoff(self):  # [TC_CAM_084]
         self.camera._reconnect_failures = 4
         self.camera._frame_lock = threading.Lock()
         self.camera.frame_id = 0
@@ -126,7 +126,7 @@ class CameraLifecycleTests(unittest.TestCase):
         cm.storage.save_snapshot.assert_not_called()
         self.assertEqual(camera.status, "disconnected")
 
-    def test_stop_interrupts_long_reconnect_wait(self):
+    def test_stop_interrupts_long_reconnect_wait(self):  # [TC_CAM_082]
         self.capture.isOpened.return_value = False
         camera = self.camera(source='http://camera.local/old')
         signal = RetrySignal()
@@ -138,7 +138,7 @@ class CameraLifecycleTests(unittest.TestCase):
         self.assertFalse(camera.thread.is_alive())
         self.assertEqual(self.open_capture.call_count, 1)
 
-    def test_source_change_interrupts_long_reconnect_wait(self):
+    def test_source_change_interrupts_long_reconnect_wait(self):  # [TC_CAM_083]
         failed = Mock()
         failed.isOpened.return_value = False
         opened_new = threading.Event()

@@ -1,53 +1,143 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import http from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
 
 const SECRET_KEYS = ['telegram_bot_token', 'zalo_bot_token', 'zalo_oa_secret_key'] as const;
+const VALID_CHANNEL_STATUSES = new Set([
+  'sent',
+  'failed',
+  'unconfigured',
+  'disabled',
+  'cancelled',
+  'cooldown',
+]);
 
-async function startStatefulSettingsFixture(initialStore: Record<string, string>) {
-  const store: Record<string, string> = { ...initialStore };
-  const postLog: Array<{ key: string; value: string }> = [];
+function resolvePythonBin(): string {
+  const candidates = [
+    process.env.PYTHON_BIN,
+    path.resolve(__dirname, '../../backend/venv/Scripts/python.exe'),
+    path.resolve(__dirname, '../../backend/venv/bin/python'),
+  ].filter((p): p is string => Boolean(p));
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return 'python';
+}
 
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url || '/', 'http://127.0.0.1');
-    if (url.pathname === '/settings' && req.method === 'GET') {
-      const masked: Record<string, string> = {};
-      for (const [k, v] of Object.entries(store)) {
-        masked[k] = (SECRET_KEYS as readonly string[]).includes(k) && v ? '********' : v;
-      }
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ settings: masked }));
-      return;
-    }
-    if (url.pathname === '/settings' && req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', () => {
-        const parsed = JSON.parse(body || '{}') as { key: string; value: string };
-        postLog.push({ key: parsed.key, value: parsed.value });
-        if ((SECRET_KEYS as readonly string[]).includes(parsed.key) && parsed.value === '********') {
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ status: 'skipped' }));
-          return;
-        }
-        store[parsed.key] = parsed.value;
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ status: 'ok' }));
-      });
-      return;
-    }
-    res.writeHead(404);
-    res.end();
+function assertValidTestNotificationPayload(data: unknown) {
+  expect(typeof data).toBe('object');
+  expect(data).not.toBeNull();
+  expect(Array.isArray(data)).toBe(false);
+  const record = data as Record<string, unknown>;
+
+  expect(record).toHaveProperty('channels');
+  expect(typeof record.channels).toBe('object');
+  expect(record.channels).not.toBeNull();
+  expect(Array.isArray(record.channels)).toBe(false);
+
+  const entries = Object.entries(record.channels as Record<string, unknown>);
+  for (const [channelName, result] of entries) {
+    expect(channelName.trim().length).toBeGreaterThan(0);
+    expect(typeof result).toBe('object');
+    expect(result).not.toBeNull();
+    expect(Array.isArray(result)).toBe(false);
+    const status = (result as Record<string, unknown>).status;
+    expect(typeof status).toBe('string');
+    expect(VALID_CHANNEL_STATUSES.has(status as string)).toBe(true);
+  }
+
+  const sentCount = entries.filter(([, result]) => (result as { status: string }).status === 'sent').length;
+  if (entries.length > 0 && sentCount === entries.length) {
+    expect(record.status).toBe('ok');
+  } else if (sentCount > 0) {
+    expect(record.status).toBe('partial');
+  } else {
+    expect(record.status).toBe('error');
+  }
+}
+
+async function startRealSettingsFastApiServer(initialStore: Record<string, string>) {
+  const backendDir = path.resolve(__dirname, '../../backend');
+  const pythonBin = resolvePythonBin();
+  const script = [
+    'import json, socket, sys',
+    'from types import SimpleNamespace',
+    'from fastapi import FastAPI',
+    'import uvicorn',
+    'import app.settings.routes as settings_routes',
+    'initial = json.loads(sys.argv[1])',
+    'store = dict(initial)',
+    'post_log = []',
+    'settings_routes.database = SimpleNamespace(',
+    '    get_all_settings=lambda: dict(store),',
+    '    get_setting=lambda k, default="": store.get(k, default),',
+    '    set_setting=lambda k, v: (post_log.append({"key": k, "value": v}), store.__setitem__(k, v)),',
+    ')',
+    'settings_routes.notification = SimpleNamespace(configuration_status=lambda _uid: ({}, {}))',
+    'app = FastAPI()',
+    'app.dependency_overrides[settings_routes.get_current_user] = lambda: SimpleNamespace(id=1, username="autobot", role="admin")',
+    'app.include_router(settings_routes.router)',
+    '@app.get("/__test_state")',
+    'def _test_state(): return {"store": store, "post_log": post_log}',
+    'sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)',
+    'sock.bind(("127.0.0.1", 0))',
+    'port = sock.getsockname()[1]',
+    'sock.close()',
+    'print(f"PORT:{port}", flush=True)',
+    'uvicorn.run(app, host="127.0.0.1", port=port, log_level="error")',
+  ].join('\n');
+
+  const proc = spawn(pythonBin, ['-c', script, JSON.stringify(initialStore)], {
+    cwd: backendDir,
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as AddressInfo).port;
+  let stderr = '';
+  proc.stderr.on('data', chunk => { stderr += chunk.toString(); });
+  const port = await new Promise<number>((resolve, reject) => {
+    let stdout = '';
+    const timer = setTimeout(() => reject(new Error(`FastAPI settings server timed out. stderr=${stderr}`)), 10000);
+    proc.stdout.on('data', chunk => {
+      stdout += chunk.toString();
+      const match = /PORT:(\d+)/.exec(stdout);
+      if (match) {
+        clearTimeout(timer);
+        resolve(Number(match[1]));
+      }
+    });
+    proc.on('exit', code => {
+      clearTimeout(timer);
+      reject(new Error(`FastAPI settings server exited (${code}): ${stderr}`));
+    });
+  });
+
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    try {
+      const probe = await fetch(`${baseUrl}/__test_state`);
+      if (probe.ok) break;
+    } catch {
+      // wait for uvicorn to start listening
+    }
+    await new Promise(r => setTimeout(r, 50));
+  }
+
   return {
-    baseUrl: `http://127.0.0.1:${port}`,
-    store,
-    postLog,
-    close: () => new Promise<void>((resolve, reject) => server.close(err => (err ? reject(err) : resolve()))),
+    baseUrl,
+    getState: async (request: APIRequestContext) => {
+      const stateRes = await request.get(`${baseUrl}/__test_state`);
+      expect(stateRes.status()).toBe(200);
+      return (await stateRes.json()) as {
+        store: Record<string, string>;
+        post_log: Array<{ key: string; value: string }>;
+      };
+    },
+    close: async () => {
+      proc.kill();
+    },
   };
 }
 
@@ -148,50 +238,49 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     const res = await request.post(`${BACKEND_URL}/test-notification`, { headers });
     expect(res.status()).toBe(200);
     const data = await res.json();
-    expect(data).toHaveProperty('channels');
-    const channelStatuses = Object.values(data.channels || {}).map(
-      (c: unknown) => (c as { status?: string })?.status === 'sent',
-    );
-    if (channelStatuses.length > 0 && channelStatuses.every(Boolean)) {
-      expect(data.status).toBe('ok');
-    } else if (channelStatuses.some(Boolean)) {
-      expect(data.status).toBe('partial');
-    } else {
-      expect(data.status).toBe('error');
-    }
+    assertValidTestNotificationPayload(data);
   });
 
   test('[TC_NOTIF_006] NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
     const sentinel = 'autotest_secret_token_should_be_masked';
 
-    // Case 1: Mixed state (some keys empty, one pre-configured) -> seeds only empty keys, cleans up, preserves existing
+    // Case 1: Mixed state (some keys empty, one pre-configured) via real FastAPI app.settings.routes
     const initialPartial = {
       telegram_bot_token: '',
       zalo_bot_token: 'existing-zalo-secret-do-not-overwrite',
       zalo_oa_secret_key: '',
     };
-    const partialFixture = await startStatefulSettingsFixture(initialPartial);
+    const partialServer = await startRealSettingsFastApiServer(initialPartial);
     try {
-      await runSafeMaskingCheck(request, partialFixture.baseUrl, headers, sentinel);
-      expect(partialFixture.store).toEqual(initialPartial);
-      expect(partialFixture.postLog.some(entry => entry.key === 'zalo_bot_token')).toBe(false);
+      await runSafeMaskingCheck(request, partialServer.baseUrl, headers, sentinel);
+      const state = await partialServer.getState(request);
+      expect(state.store).toEqual(initialPartial);
+      expect(state.post_log.some(entry => entry.key === 'zalo_bot_token')).toBe(false);
     } finally {
-      await partialFixture.close();
+      await partialServer.close();
     }
 
-    // Case 2: All 3 keys already configured -> read-only masking check, 0 POST writes, state unchanged
+    // Case 2: All 3 keys configured -> real FastAPI /settings masks secrets, skips '********' placeholder writes, preserves state
     const initialFull = {
       telegram_bot_token: 'existing-tg-secret',
       zalo_bot_token: 'existing-zalo-secret',
       zalo_oa_secret_key: 'existing-oa-secret',
     };
-    const fullFixture = await startStatefulSettingsFixture(initialFull);
+    const fullServer = await startRealSettingsFastApiServer(initialFull);
     try {
-      await runSafeMaskingCheck(request, fullFixture.baseUrl, headers, sentinel);
-      expect(fullFixture.postLog).toHaveLength(0);
-      expect(fullFixture.store).toEqual(initialFull);
+      await runSafeMaskingCheck(request, fullServer.baseUrl, headers, sentinel);
+      const skipRes = await request.post(`${fullServer.baseUrl}/settings`, {
+        headers,
+        data: { key: 'telegram_bot_token', value: '********' },
+      });
+      expect(skipRes.status()).toBe(200);
+      expect((await skipRes.json()).status).toBe('skipped');
+
+      const state = await fullServer.getState(request);
+      expect(state.post_log).toHaveLength(0);
+      expect(state.store).toEqual(initialFull);
     } finally {
-      await fullFixture.close();
+      await fullServer.close();
     }
   });
 });

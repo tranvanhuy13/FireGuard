@@ -1,5 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
+
+async function deleteCameraAndVerify(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  camId: number,
+) {
+  const delRes = await request.delete(`/cameras/${camId}`, { headers });
+  expect(delRes.status()).toBe(200);
+  const listRes = await request.get('/cameras', { headers });
+  expect(listRes.status()).toBe(200);
+  const listData = await listRes.json();
+  expect(Array.isArray(listData.cameras)).toBe(true);
+  expect(listData.cameras.some((c: { id: number }) => c.id === camId)).toBe(false);
+}
 
 test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Camera Management & Detection Status)', () => {
   test.use({ baseURL: BACKEND_URL });
@@ -34,7 +48,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
       expect(seededCam).toHaveProperty('status');
       expect(seededCam).toHaveProperty('is_active');
     } finally {
-      await request.delete(`/cameras/${camId}`, { headers });
+      await deleteCameraAndVerify(request, headers, camId);
     }
   });
 
@@ -71,7 +85,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
       expect((await toggleRes.json()).message).toContain('enabled');
     } finally {
       // Dọn dẹp: Xóa camera tạm
-      await request.delete(`/cameras/${camId}`, { headers });
+      await deleteCameraAndVerify(request, headers, camId);
     }
   });
 
@@ -244,7 +258,7 @@ test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Cam
     try {
       expect(id).toBeDefined();
     } finally {
-      await request.delete(`/cameras/${id}`, { headers });
+      await deleteCameraAndVerify(request, headers, id);
     }
   });
 });

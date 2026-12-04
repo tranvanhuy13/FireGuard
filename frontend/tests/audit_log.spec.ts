@@ -75,6 +75,14 @@ test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
     await expect(page.getByRole('table').getByText('alice', { exact: true })).toBeVisible();
     await expect(page.getByRole('table').getByText('bob', { exact: true })).toHaveCount(0);
     expect(recordedQueries.some(q => q.action === 'camera.add')).toBe(true);
+
+    // Date range inputs (<input type="date">) must both be visible and accept date values
+    const dateInputs = page.locator('input[type="date"]');
+    await expect(dateInputs).toHaveCount(2);
+    await dateInputs.nth(0).fill('2026-12-01');
+    await dateInputs.nth(1).fill('2026-12-03');
+    await expect(dateInputs.nth(0)).toHaveValue('2026-12-01');
+    await expect(dateInputs.nth(1)).toHaveValue('2026-12-03');
   });
 
   test('[TC_AUD_002] AUD_02: Bảng nhật ký hỗ trợ sắp xếp các cột khi click vào tiêu đề cột và đảo thứ tự dữ liệu', async ({ page }) => {

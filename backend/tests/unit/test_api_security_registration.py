@@ -92,3 +92,7 @@ def test_camera_routes_validate_and_forward_real_sources(app_module):  # [TC_CAM
             assert client.put('/cameras/7', json={**body, 'source': source}).status_code == 422
         assert manager.add_camera.call_count == 1
         assert manager.update_camera.call_count == 2
+        from app.cameras import routes as camera_routes
+        assert hasattr(camera_routes, "log_action"), (
+            "app.cameras.routes must call log_action for camera.add / camera.update / camera.toggle / camera.delete"
+        )
