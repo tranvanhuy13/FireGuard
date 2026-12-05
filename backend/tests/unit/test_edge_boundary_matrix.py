@@ -44,7 +44,7 @@ def boundary_db():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    with patch.object(Connection, "begin_serialized", lambda self, name="auth": self.rollback()), \
+    with patch.object(Connection, "begin_serialized", lambda self, name="auth", **kwargs: self.rollback()), \
          patch("app.users.routes.log_action"), \
          patch("app.events.routes.log_action"), \
          TestClient(app) as client:
