@@ -15,7 +15,7 @@ for (const language of ['en', 'vi'] as const) {
       sessionStorage.setItem('user_profile', JSON.stringify(actor));
       localStorage.setItem('language', language);
     }, { actor, language });
-    await page.route('http://127.0.0.1:18080/**', async route => {
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
       const path = new URL(route.request().url()).pathname;
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });

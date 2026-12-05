@@ -5,11 +5,14 @@ import {
   apiLogin,
   apiCurrentUser,
   REAL_USER,
+  hasRealUserConfig,
   BACKEND_URL,
 } from './helpers';
 
+test.use({ baseURL: BACKEND_URL, trace: 'off', screenshot: 'off', video: 'off' });
+
 test.describe('Bảo mật & Validation API Xác thực (FireGuard Backend)', () => {
-  test.use({ baseURL: BACKEND_URL });
+  test.skip(!hasRealUserConfig, 'Set E2E_USERNAME, E2E_EMAIL, and E2E_PASSWORD (with local BACKEND_URL) to run real-backend API security tests');
 
   // --------------------------------------------------------------------------
   // 1. API ĐĂNG KÝ (/auth/signup)
@@ -131,7 +134,7 @@ test.describe('Bảo mật & Validation API Xác thực (FireGuard Backend)', ()
       expect(data.detail).toContain('Incorrect username or password');
     });
 
-    test('[TC_LOGIN_003] đăng nhập thành công bằng Username (vyvy) -> 200 OK', async ({ request }) => {
+    test('[TC_LOGIN_003] đăng nhập thành công bằng Username -> 200 OK', async ({ request }) => {
       const res = await apiLogin(request, REAL_USER.username, REAL_USER.password);
       expect(res.status()).toBe(200);
       const data = await res.json();

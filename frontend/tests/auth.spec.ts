@@ -8,6 +8,8 @@ import {
   forgotPasswordUI,
   enableRealMode,
   REAL_USER,
+  hasRealUserCredentials,
+  hasRealUserEmail,
 } from './helpers';
 
 const AUTH_CORS_HEADERS = {
@@ -353,10 +355,13 @@ test.describe('3. Đăng nhập (Login)', () => {
   });
 });
 
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+
 // ============================================================================
 // 4. KIỂM THỬ ĐĂNG XUẤT (LOGOUT)
 // ============================================================================
 test.describe('4. Đăng xuất (Logout)', () => {
+  test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend logout test');
   test('[TC_LOGIN_019] OUT_02: Sau khi đăng xuất, sessionStorage được dọn dẹp sạch', async ({ page }) => {
     await loginUI(page, REAL_USER.username, REAL_USER.password);
     await expect(page).toHaveURL(/.*\/dashboard/);
@@ -408,12 +413,16 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(page).toHaveURL(/.*\/forgot-password/);
   });
 
-  test('[TC_RST_013] FGT_06: Chế độ Real Backend: Gửi yêu cầu quên mật khẩu thành công -> Điều hướng sang /reset-password (Commit 654c4c0)', async ({ page }) => {
-    await enableRealMode(page);
-    await forgotPasswordUI(page, 'vynguyen30082005@gmail.com');
+  test.describe('Real Backend Forgot Password', () => {
+    test.skip(!hasRealUserEmail, 'Set E2E_EMAIL (with local BACKEND_URL) to run real-backend forgot-password test');
 
-    // Sau khi Real Backend phản hồi 200 OK, form hiển thị thông báo thành công và chuyển sang /reset-password
-    await expect(page).toHaveURL(/.*\/reset-password/, { timeout: 10000 });
+    test('[TC_RST_013] FGT_06: Chế độ Real Backend: Gửi yêu cầu quên mật khẩu thành công -> Điều hướng sang /reset-password (Commit 654c4c0)', async ({ page }) => {
+      await enableRealMode(page);
+      await forgotPasswordUI(page, REAL_USER.email);
+
+      // Sau khi Real Backend phản hồi 200 OK, form hiển thị thông báo thành công và chuyển sang /reset-password
+      await expect(page).toHaveURL(/.*\/reset-password/, { timeout: 10000 });
+    });
   });
 
   test('[TC_RST_014] RST_01: Màn hình /reset-password hiển thị đầy đủ 6 ô OTP, bộ đếm thời gian và email đã che mờ', async ({ page }) => {
@@ -444,7 +453,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     });
     await page.goto('/forgot-password');
     await page.evaluate(() => {
-      sessionStorage.setItem('resetEmail', 'vynguyen30082005@gmail.com');
+      sessionStorage.setItem('resetEmail', 'reset-test@example.com');
       sessionStorage.setItem('resetExpiresAt', (Date.now() + 120000).toString());
       sessionStorage.setItem('resetAttempts', '5');
     });
@@ -467,7 +476,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     });
     await page.goto('/forgot-password');
     await page.evaluate(() => {
-      sessionStorage.setItem('resetEmail', 'vynguyen30082005@gmail.com');
+      sessionStorage.setItem('resetEmail', 'reset-test@example.com');
       sessionStorage.setItem('resetExpiresAt', (Date.now() + 120000).toString());
       sessionStorage.setItem('resetAttempts', '5');
     });
@@ -521,7 +530,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     });
     await page.goto('/forgot-password');
     await page.evaluate(() => {
-      sessionStorage.setItem('resetEmail', 'vynguyen30082005@gmail.com');
+      sessionStorage.setItem('resetEmail', 'reset-test@example.com');
       sessionStorage.setItem('resetExpiresAt', (Date.now() + 120000).toString());
       sessionStorage.setItem('resetAttempts', '5');
     });
@@ -551,7 +560,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     });
     await page.goto('/forgot-password');
     await page.evaluate(() => {
-      sessionStorage.setItem('resetEmail', 'vynguyen30082005@gmail.com');
+      sessionStorage.setItem('resetEmail', 'reset-test@example.com');
       sessionStorage.setItem('resetExpiresAt', (Date.now() + 120000).toString());
       sessionStorage.setItem('resetAttempts', '5');
     });

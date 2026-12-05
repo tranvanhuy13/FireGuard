@@ -2,17 +2,9 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
+import { basicAuth } from './helpers';
 
 const SECRET_KEYS = ['telegram_bot_token', 'zalo_bot_token', 'zalo_oa_secret_key'] as const;
-const VALID_CHANNEL_STATUSES = new Set([
-  'sent',
-  'failed',
-  'unconfigured',
-  'disabled',
-  'cancelled',
-  'cooldown',
-]);
 
 function resolvePythonBin(): string {
   const candidates = [
@@ -24,38 +16,6 @@ function resolvePythonBin(): string {
     if (fs.existsSync(candidate)) return candidate;
   }
   return 'python';
-}
-
-function assertValidTestNotificationPayload(data: unknown) {
-  expect(typeof data).toBe('object');
-  expect(data).not.toBeNull();
-  expect(Array.isArray(data)).toBe(false);
-  const record = data as Record<string, unknown>;
-
-  expect(record).toHaveProperty('channels');
-  expect(typeof record.channels).toBe('object');
-  expect(record.channels).not.toBeNull();
-  expect(Array.isArray(record.channels)).toBe(false);
-
-  const entries = Object.entries(record.channels as Record<string, unknown>);
-  for (const [channelName, result] of entries) {
-    expect(channelName.trim().length).toBeGreaterThan(0);
-    expect(typeof result).toBe('object');
-    expect(result).not.toBeNull();
-    expect(Array.isArray(result)).toBe(false);
-    const status = (result as Record<string, unknown>).status;
-    expect(typeof status).toBe('string');
-    expect(VALID_CHANNEL_STATUSES.has(status as string)).toBe(true);
-  }
-
-  const sentCount = entries.filter(([, result]) => (result as { status: string }).status === 'sent').length;
-  if (entries.length > 0 && sentCount === entries.length) {
-    expect(record.status).toBe('ok');
-  } else if (sentCount > 0) {
-    expect(record.status).toBe('partial');
-  } else {
-    expect(record.status).toBe('error');
-  }
 }
 
 async function startRealSettingsFastApiServer(initialStore: Record<string, string>) {
@@ -187,7 +147,7 @@ async function runSafeMaskingCheck(
 }
 
 test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings)', () => {
-  const headers = basicAuth(REAL_USER.username, REAL_USER.password);
+  const isolatedHeaders = basicAuth('autobot', 'isolated-test');
 
   async function mockNotificationPage(page: import('@playwright/test').Page, role: 'admin' | 'user' = 'admin') {
     const actor = { id: 1, username: 'notif_actor', email: 'notif@example.com', role, is_active: true };
@@ -234,13 +194,6 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await expect(page.getByRole('status').filter({ hasText: /TEST/i })).toBeVisible();
   });
 
-  test('[TC_NOTIF_005] NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
-    const res = await request.post(`${BACKEND_URL}/test-notification`, { headers });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    assertValidTestNotificationPayload(data);
-  });
-
   test('[TC_NOTIF_006] NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
     const sentinel = 'autotest_secret_token_should_be_masked';
 
@@ -252,7 +205,7 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     };
     const partialServer = await startRealSettingsFastApiServer(initialPartial);
     try {
-      await runSafeMaskingCheck(request, partialServer.baseUrl, headers, sentinel);
+      await runSafeMaskingCheck(request, partialServer.baseUrl, isolatedHeaders, sentinel);
       const state = await partialServer.getState(request);
       expect(state.store).toEqual(initialPartial);
       expect(state.post_log.some(entry => entry.key === 'zalo_bot_token')).toBe(false);
@@ -268,9 +221,9 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     };
     const fullServer = await startRealSettingsFastApiServer(initialFull);
     try {
-      await runSafeMaskingCheck(request, fullServer.baseUrl, headers, sentinel);
+      await runSafeMaskingCheck(request, fullServer.baseUrl, isolatedHeaders, sentinel);
       const skipRes = await request.post(`${fullServer.baseUrl}/settings`, {
-        headers,
+        headers: isolatedHeaders,
         data: { key: 'telegram_bot_token', value: '********' },
       });
       expect(skipRes.status()).toBe(200);

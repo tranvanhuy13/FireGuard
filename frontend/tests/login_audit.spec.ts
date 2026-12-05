@@ -9,7 +9,7 @@ for (const language of ['vi', 'en'] as const) {
       sessionStorage.setItem('auth_header', 'Bearer offline-session');
       sessionStorage.setItem('user_profile', JSON.stringify({ id: '1', username: 'admin', role: 'admin' }));
     }, language);
-    await page.route('http://127.0.0.1:18080/**', async route => {
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
       const path = new URL(route.request().url()).pathname;
       let body: unknown = {};
       if (path === '/users/me') body = { id: 1, username: 'admin', role: 'admin', is_active: true };
