@@ -109,8 +109,8 @@ Set `BASE_URL` to that frontend, then run
 `npx playwright test tests/login_redirect.spec.ts --project=chromium`.
 The suite starts its own FastAPI auth routes with a seeded disposable SQLite
 account. It uses real bcrypt, Basic login and signed Bearer sessions; only the
-MySQL login limiter/audit side effects and unrelated dashboard transports are
-isolated. It never uses a personal account, runtime DB, camera or notification
+MySQL locking syntax is adapted for SQLite; limiter queries and audit writes
+run against the disposable database. Unrelated dashboard transports are isolated. It never uses a personal account, runtime DB, camera or notification
 provider. Set `PYTHON_BIN` if the backend virtualenv is not at the standard path;
 set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome. Cases cover username/email
 login, saved sessions, external/control-character redirects, internal query/hash

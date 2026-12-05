@@ -50,9 +50,10 @@ if __name__ == '__main__':
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         print(f'PORT:{sock.getsockname()[1]}', flush=True)
-        # Rate limiting is covered separately against its own DB harness. Real
-        # bcrypt, account lookups, Basic auth and signed Bearer sessions run here.
-        with patch.object(dependencies, 'reserve', return_value=('test', [])), \
-             patch.object(dependencies, 'finish'), patch('app.auth.audit.log_action'):
+        # SQLite cannot use MySQL's FOR UPDATE syntax. Keep real limiter queries
+        # and audit writes on this disposable DB; MySQL lock semantics are tested
+        # separately. No auth or account-validation dependency is bypassed.
+        with patch.object(Connection, 'begin_serialized', lambda self, *args, **kwargs: self.rollback()), \
+             patch('app.auth.audit.get_connection', side_effect=lambda: Connection(engine.connect())):
             uvicorn.Server(uvicorn.Config(app, log_level='error')).run(sockets=[sock])
     engine.dispose()
