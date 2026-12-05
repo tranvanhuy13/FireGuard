@@ -6,12 +6,38 @@ import path from 'path';
 export const MOCK_ADMIN = { identifier: 'admin', username: 'admin', password: 'admin123' };
 export const MOCK_OPERATOR = { identifier: 'operator', username: 'operator', password: 'operator123' };
 
-// Tài khoản thật đã đăng ký và xác thực trong Backend Database (example.db)
+export const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
+
+export function isSafeIntegrationBackendUrl(urlString: string = BACKEND_URL): boolean {
+  if (process.env.E2E_ALLOW_REMOTE_BACKEND === 'true') {
+    return true;
+  }
+  try {
+    const { hostname } = new URL(urlString);
+    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1' || hostname === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+export const hasSafeIntegrationBackend = isSafeIntegrationBackendUrl(BACKEND_URL);
+
+// Tài khoản integration test đọc từ biến môi trường (không hardcode thông tin thật)
 export const REAL_USER = {
-  username: 'vyvy',
-  password: 'Thaovy@@38',
-  email: 'vynguyen30082005@gmail.com'
+  username: process.env.E2E_USERNAME?.trim() ?? '',
+  password: process.env.E2E_PASSWORD ?? '',
+  email: process.env.E2E_EMAIL?.trim() ?? '',
 };
+
+export const hasRealUserCredentials = Boolean(
+  hasSafeIntegrationBackend && REAL_USER.username && REAL_USER.password
+);
+export const hasRealUserEmail = Boolean(
+  hasSafeIntegrationBackend && REAL_USER.email
+);
+export const hasRealUserConfig = Boolean(
+  hasRealUserCredentials && REAL_USER.email
+);
 
 const OTP_FILE = path.resolve(__dirname, '..', '.e2e', 'otp.json');
 
@@ -167,8 +193,6 @@ export async function forgotPasswordUI(page: Page, email: string) {
 }
 
 // ---------- Thao tác qua API chuẩn FireGuard (HTTP Basic Auth) ----------
-
-export const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
 
 export function basicAuth(username: string, password: string) {
   const token = Buffer.from(`${username.trim()}:${password}`).toString('base64');

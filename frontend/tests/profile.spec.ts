@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { enableRealMode, loginUI, REAL_USER } from './helpers';
+import { enableRealMode, loginUI, REAL_USER, hasRealUserCredentials } from './helpers';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -260,7 +260,10 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
   });
 });
 
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+
 test.describe('Hồ sơ Người dùng — Real Backend E2E (không bật mock)', () => {
+  test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend profile test');
   test('[TC_PRO_007] PRO_08: Đăng nhập thật và đổi mật khẩu với mật khẩu hiện tại sai nhận lỗi thật từ backend', async ({ page }) => {
     await enableRealMode(page);
     await loginUI(page, REAL_USER.username, REAL_USER.password);

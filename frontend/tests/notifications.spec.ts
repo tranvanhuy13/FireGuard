@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
+import { BACKEND_URL, basicAuth, REAL_USER, hasRealUserCredentials } from './helpers';
 
 const SECRET_KEYS = ['telegram_bot_token', 'zalo_bot_token', 'zalo_oa_secret_key'] as const;
 const VALID_CHANNEL_STATUSES = new Set([
@@ -187,7 +187,8 @@ async function runSafeMaskingCheck(
 }
 
 test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings)', () => {
-  const headers = basicAuth(REAL_USER.username, REAL_USER.password);
+  const realBackendHeaders = basicAuth(REAL_USER.username, REAL_USER.password);
+  const isolatedHeaders = basicAuth('autobot', 'isolated-test');
 
   async function mockNotificationPage(page: import('@playwright/test').Page, role: 'admin' | 'user' = 'admin') {
     const actor = { id: 1, username: 'notif_actor', email: 'notif@example.com', role, is_active: true };
@@ -234,11 +235,15 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await expect(page.getByRole('status').filter({ hasText: /TEST/i })).toBeVisible();
   });
 
-  test('[TC_NOTIF_005] NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
-    const res = await request.post(`${BACKEND_URL}/test-notification`, { headers });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    assertValidTestNotificationPayload(data);
+  test.describe('Real Backend Notification Endpoint', () => {
+    test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend notification test');
+
+    test('[TC_NOTIF_005] NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
+      const res = await request.post(`${BACKEND_URL}/test-notification`, { headers: realBackendHeaders });
+      expect(res.status()).toBe(200);
+      const data = await res.json();
+      assertValidTestNotificationPayload(data);
+    });
   });
 
   test('[TC_NOTIF_006] NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
@@ -252,7 +257,7 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     };
     const partialServer = await startRealSettingsFastApiServer(initialPartial);
     try {
-      await runSafeMaskingCheck(request, partialServer.baseUrl, headers, sentinel);
+      await runSafeMaskingCheck(request, partialServer.baseUrl, isolatedHeaders, sentinel);
       const state = await partialServer.getState(request);
       expect(state.store).toEqual(initialPartial);
       expect(state.post_log.some(entry => entry.key === 'zalo_bot_token')).toBe(false);
@@ -268,9 +273,9 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     };
     const fullServer = await startRealSettingsFastApiServer(initialFull);
     try {
-      await runSafeMaskingCheck(request, fullServer.baseUrl, headers, sentinel);
+      await runSafeMaskingCheck(request, fullServer.baseUrl, isolatedHeaders, sentinel);
       const skipRes = await request.post(`${fullServer.baseUrl}/settings`, {
-        headers,
+        headers: isolatedHeaders,
         data: { key: 'telegram_bot_token', value: '********' },
       });
       expect(skipRes.status()).toBe(200);

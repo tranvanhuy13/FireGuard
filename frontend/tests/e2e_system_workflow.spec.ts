@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { REAL_USER, loginUI } from './helpers';
+import { REAL_USER, hasRealUserCredentials, loginUI } from './helpers';
+
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 test.describe('E2E Quy trình Hoạt động Toàn diện Hệ thống (End-to-End System Workflow)', () => {
+  test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend system workflow test');
   test.beforeEach(async ({ page }) => {
     // Đăng nhập hệ thống với tài khoản quản trị thực tế
     await loginUI(page, REAL_USER.username, REAL_USER.password);

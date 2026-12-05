@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { BACKEND_URL, basicAuth, REAL_USER } from './helpers';
+import { BACKEND_URL, basicAuth, REAL_USER, hasRealUserCredentials } from './helpers';
 
 async function deleteCameraAndVerify(
   request: APIRequestContext,
@@ -15,8 +15,11 @@ async function deleteCameraAndVerify(
   expect(listData.cameras.some((c: { id: number }) => c.id === camId)).toBe(false);
 }
 
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+
 test.describe('Quản lý Camera, Bật/Tắt & Trạng thái Nhận diện (Camera Management & Detection Status)', () => {
   test.use({ baseURL: BACKEND_URL });
+  test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend camera integration tests');
   const FRONTEND_URL = process.env.BASE_URL || 'http://localhost:3000';
 
   const headers = basicAuth(REAL_USER.username, REAL_USER.password);
