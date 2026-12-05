@@ -1,12 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, testAccount } from './fixtures/login';
+
+test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
 test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nhập (Login Redirect Bug)', () => {
-  const testAccount = {
-    username: 'vyvy',
-    password: 'vyvy12345678',
-    email: 'vynguyen30082005@gmail.com',
-  };
-
   test('[TC_LOGIN_020] Kiểm tra lưu trữ auth_header (Bearer session token) trong sessionStorage', async ({ page }) => {
     await page.goto('/login');
     await page.fill('#identifier', testAccount.username);
@@ -21,7 +17,7 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     expect(authHeader).toMatch(/^(Bearer|Basic) \S+/);
   });
 
-  test('[TC_LOGIN_021] Kiểm tra đăng nhập bằng Email thành công (Tính năng mới Commit 56bb42f)', async ({ page }) => {
+  test('[TC_LOGIN_021] Kiểm tra đăng nhập bằng Email thành công với backend cô lập', async ({ page }) => {
     await page.goto('/login');
     // Nhập email vào ô Tên đăng nhập hoặc Email
     await page.fill('#identifier', testAccount.email);
@@ -45,6 +41,21 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
     // URL độc hại bên ngoài phải bị chặn và đưa về /dashboard mặc định
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10000 });
   });
+
+  for (const [name, redirect, destination] of [
+    ['internal query', '/dashboard/history?search=https://camera.local:8080/feed#entry', '/dashboard/history?search=https://camera.local:8080/feed#entry'],
+    ['control character', '/\t/evil.example', '/dashboard'],
+    ['normalized authority', '/a/..//evil.example', '/dashboard'],
+  ]) {
+    test(`redirect validation: ${name}`, async ({ page }) => {
+      await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`);
+      await page.fill('#identifier', testAccount.username);
+      await page.fill('#password', testAccount.password);
+      await page.click('button[type="submit"]');
+      await expect(page).toHaveURL(new URL(destination, test.info().project.use.baseURL!).href);
+      expect(new URL(page.url()).origin).toBe(new URL(test.info().project.use.baseURL!).origin);
+    });
+  }
 
   test('[TC_LOGIN_023] Tự động xóa phiên và chuyển hướng về /login?redirect=... khi API trả về 401 (mất phiên đăng nhập)', async ({ page }) => {
     await page.addInitScript(() => {

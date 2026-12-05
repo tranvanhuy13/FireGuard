@@ -167,3 +167,30 @@ class RoleUpdate(BaseModel):
 def set_user_role(user_id: int, body: RoleUpdate, db=Depends(get_db), admin=Depends(require_admin)):
     """Compatibility route for clients of the earlier authorization branch."""
     return update_user(user_id, UserUpdate(role=body.role), admin, db)
+
+
+@router.delete("/{user_id}")
+def delete_user(user_id: int, admin=Depends(require_admin), db=Depends(get_db)):
+    """Delete account information only; retained records keep their owner ID."""
+    try:
+        db.begin_serialized()
+        actor = db.execute("SELECT * FROM users WHERE id=?", (admin.id,)).fetchone()
+        if actor is None or actor["role"] != "admin":
+            raise HTTPException(403, "Admin permission required")
+        validate_account(UserModel(**dict(actor)))
+        target = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+        if target is None:
+            raise HTTPException(404, "User not found")
+        if user_id == admin.id:
+            raise HTTPException(403, "Cannot delete your own account")
+        if target["role"] == "admin" and target["is_active"] and not target["is_blocked"]:
+            count = db.execute("SELECT count(*) FROM users WHERE role='admin' AND is_active=1 AND is_blocked=0").fetchone()[0]
+            if count <= 1:
+                raise HTTPException(409, "Cannot remove the last active admin")
+        db.execute("DELETE FROM users WHERE id=?", (user_id,))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    log_action(admin, "user.delete", f"user:{target['username']}")
+    return {"status": "ok"}

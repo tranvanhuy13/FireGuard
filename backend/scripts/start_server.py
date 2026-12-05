@@ -10,6 +10,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 def migrate():
     from alembic import command
     from alembic.config import Config
+    from alembic.script import ScriptDirectory
     from sqlalchemy import text
     from app.core.config import load_environment
     load_environment()
@@ -27,7 +28,16 @@ def migrate():
                 connection.commit()
                 config = Config(str(BACKEND_DIR / "alembic.ini"))
                 config.attributes["connection"] = connection
+                heads = ScriptDirectory.from_config(config).get_heads()
+                if len(heads) != 1:
+                    raise RuntimeError("Expected exactly one database migration head")
+                print(f"[startup] Applying database migrations through {heads[0]}", flush=True)
                 command.upgrade(config, "head")
+                connection.commit()
+                versions = connection.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+                if versions != heads:
+                    raise RuntimeError("Database migration did not reach the required revision")
+                print(f"[startup] Database ready at {heads[0]}", flush=True)
             finally:
                 connection.execute(text("SELECT RELEASE_LOCK(:name)"), {"name": lock})
     finally:

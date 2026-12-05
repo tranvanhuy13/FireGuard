@@ -15,22 +15,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { Eye, EyeOff, ArrowLeft, CheckCircle } from "lucide-react";
 import { Logo } from "@/components/Logo";
-
-function getSafeRedirect(redirect: string | null): string {
-  if (!redirect) return "/dashboard";
-  const trimmed = redirect.trim();
-  if (
-    trimmed.startsWith("/") &&
-    !trimmed.startsWith("//") &&
-    !trimmed.includes("\\") &&
-    !trimmed.toLowerCase().includes("http") &&
-    !trimmed.includes(":") &&
-    !trimmed.startsWith("/login")
-  ) {
-    return trimmed;
-  }
-  return "/dashboard";
-}
+import { getSafeRedirect } from "@/lib/safeRedirect";
 
 const getLoginSchema = (t: any) => z.object({
   identifier: z.string().min(1, t.auth.errors.identifierRequired),

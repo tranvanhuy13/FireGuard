@@ -77,6 +77,7 @@ export const api = {
         avatarUrl?: string;
       }>("/auth/login", {
         method: "GET",
+        timeout: 30000,
         headers: {
           Authorization: basicHeader,
         },

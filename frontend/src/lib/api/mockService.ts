@@ -666,6 +666,23 @@ export const setupMockService = () => {
       }
       
       if (url.includes('/users')) {
+          if (init?.method === 'DELETE') {
+              const match = new URL(url, window.location.origin).pathname.match(/^\/users\/([^/]+)$/);
+              const index = match ? data.users.findIndex((u: any) => u.id === match[1]) : -1;
+              if (index === -1) return demoJson({ detail: 'User not found' }, 404);
+              const actor = JSON.parse(sessionStorage.getItem('user_profile') || 'null');
+              const target = data.users[index];
+              if (actor?.role !== 'admin' || target.username === actor.username) {
+                  return demoJson({ detail: 'Admin permission required; cannot delete yourself' }, 403);
+              }
+              if (target.role === 'admin' && target.status === 'active' && data.users.filter((u: any) => u.role === 'admin' && u.status === 'active').length <= 1) {
+                  return demoJson({ detail: 'Cannot remove the last active admin' }, 409);
+              }
+              data.users.splice(index, 1);
+              saveMockData(data);
+              addAuditLog(actor.username, 'user.delete', `user:${target.username}`, '127.0.0.1', 'success', '');
+              return demoJson({ status: 'ok' });
+          }
           if (init?.method === 'PUT') {
               const idMatch = url.match(/\/users\/([^/]+)/);
               if (idMatch) {

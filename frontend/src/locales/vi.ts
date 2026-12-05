@@ -1,5 +1,5 @@
 export const vi = {
-  monitoring: {"sourceHint": "Webcam USB (0–63) cắm vào máy chạy backend, hoặc URL luồng HTTP(S) mà backend truy cập được. Dùng URL luồng video, không dùng trang web xem camera.", "verifyAfterSave": "Lưu và bật camera, sau đó kiểm tra hình trực tiếp trên dashboard.", "saveFailed": "Không thể lưu camera. Kiểm tra URL nguồn và thử lại.", "viewerClock": "Giờ máy đang xem; chỉ hiện khi có hình mới", "noFrames": "Không có hình mới", "previousPage": "Trang camera trước", "nextPage": "Trang camera sau", "page": "Trang", "connectionLost": "Mất kết nối"},
+  monitoring: {"namePlaceholder": "Cổng chính", "save": "Lưu", "sourceHint": "Webcam USB (0–63) cắm vào máy chạy backend, hoặc URL luồng HTTP(S) mà backend truy cập được. Dùng URL luồng video, không dùng trang web xem camera.", "verifyAfterSave": "Lưu và bật camera, sau đó kiểm tra hình trực tiếp trên dashboard.", "saveFailed": "Không thể lưu camera. Kiểm tra URL nguồn và thử lại.", "viewerClock": "Giờ máy đang xem; chỉ hiện khi có hình mới", "noFrames": "Không có hình mới", "previousPage": "Trang camera trước", "nextPage": "Trang camera sau", "page": "Trang", "connectionLost": "Mất kết nối"},
   review: { requestFailed: "Không thể hoàn tất yêu cầu. Vui lòng thử lại.", unknownCamera: "Camera không xác định" },
   videoAnalysis: {
     subtitle: "Theo dõi phát hiện lửa và khói trong lúc phát lại. Kiểm tra video không gửi cảnh báo camera.",
@@ -668,6 +668,10 @@ export const vi = {
       configAlerts: "Cấu hình nhận cảnh báo Telegram/Zalo"
     },
     users: {
+      deleteUser: "Xóa người dùng",
+      deleting: "Đang xóa...",
+      deleteConfirm: 'Xóa tài khoản "{username}"? Chỉ thông tin tài khoản bị xóa. Camera, lịch sử, bằng chứng, video và người nhận thông báo vẫn được giữ lại. Tài khoản sẽ mất quyền truy cập. Không thể hoàn tác.',
+      deleteFailed: "Không thể xóa tài khoản này. Hãy tải lại danh sách và thử lại.",
       title: "Quản lý người dùng",
       searchPlaceholder: "Tìm kiếm người dùng...",
       changeRole: "Đổi vai trò",
@@ -705,6 +709,8 @@ export const vi = {
       cooldowns: "Thời gian chờ (giây)",
       restoreDefaults: "Khôi phục mặc định",
       save: "Lưu cài đặt",
+      persistenceHint: "Số khung hình liên tiếp phải phát hiện được đối tượng thì mới kích hoạt cảnh báo.",
+      cooldownHint: "Thời gian chờ trước khi gửi thêm cảnh báo cùng loại sự kiện trên cùng một camera.",
       warningHighLow: "Cảnh báo: Giá trị quá cao hoặc quá thấp có thể gây ra báo động giả/bỏ sót."
     },
     common: {

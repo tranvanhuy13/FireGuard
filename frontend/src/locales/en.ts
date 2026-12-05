@@ -1,5 +1,5 @@
 export const en = {
-  monitoring: {"sourceHint": "USB webcam index (0–63) on the backend host, or an HTTP(S) video stream URL reachable by the backend. Use the stream URL, not the camera web page.", "verifyAfterSave": "Save and enable the camera, then check its live picture on the dashboard.", "saveFailed": "Unable to save camera. Check the source URL and try again.", "viewerClock": "Viewer system time; shown only while frames are fresh", "noFrames": "No fresh picture", "previousPage": "Previous camera page", "nextPage": "Next camera page", "page": "Page", "connectionLost": "Connection lost"},
+  monitoring: {"namePlaceholder": "Main Gate", "save": "Save", "sourceHint": "USB webcam index (0–63) on the backend host, or an HTTP(S) video stream URL reachable by the backend. Use the stream URL, not the camera web page.", "verifyAfterSave": "Save and enable the camera, then check its live picture on the dashboard.", "saveFailed": "Unable to save camera. Check the source URL and try again.", "viewerClock": "Viewer system time; shown only while frames are fresh", "noFrames": "No fresh picture", "previousPage": "Previous camera page", "nextPage": "Next camera page", "page": "Page", "connectionLost": "Connection lost"},
   review: { requestFailed: "Unable to complete the request. Please try again.", unknownCamera: "Unknown camera" },
   videoAnalysis: {
     subtitle: "Watch fire and smoke detection during playback. Video checks do not send camera alarms.",
@@ -668,6 +668,10 @@ export const en = {
       configAlerts: "Configure Telegram/Zalo Alerts"
     },
     users: {
+      deleteUser: "Delete user",
+      deleting: "Deleting...",
+      deleteConfirm: 'Delete account "{username}"? Only the account information will be deleted. Cameras, history, evidence, videos and recipients will be retained. The account will lose access. This cannot be undone.',
+      deleteFailed: "Could not delete this account. Refresh the list and try again.",
       title: "Users Management",
       searchPlaceholder: "Search users...",
       changeRole: "Change Role",
@@ -705,6 +709,8 @@ export const en = {
       cooldowns: "Cooldown (seconds)",
       restoreDefaults: "Restore Defaults",
       save: "Save Settings",
+      persistenceHint: "Number of consecutive frames an object must be detected to trigger an alert.",
+      cooldownHint: "Time to wait before sending another alert for the same event type on the same camera.",
       warningHighLow: "Warning: Values are too high or low which might cause false positives/negatives."
     },
     common: {

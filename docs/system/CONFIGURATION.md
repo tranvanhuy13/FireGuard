@@ -19,6 +19,14 @@ It sets `MODEL_PATH=best.pt`. Relative model paths are anchored to the backend d
 
 ## Backend variables
 
+Login reserves its shared failure budget using a non-waiting MySQL auth-row
+lock (`FOR UPDATE NOWAIT`, MySQL 8+). If the lock is busy or a transient database
+connection/transaction error occurs during authentication, the API returns
+`503` with `Retry-After: 2`. The client can try again; the server does not replay
+the transaction or bypass rate limiting. Other auth operations retain their
+existing lock behavior. Repeated failures require checking MySQL lock waits and
+network/database health; increasing the frontend timeout does not fix them.
+
 Local webcams (numeric sources `0`–`63`) start disabled when loaded from the
 database, even if their saved `is_active` is enabled. Enable them explicitly in
 the camera UI after backend startup. Network cameras retain their saved state.
@@ -155,13 +163,55 @@ Both Compose files require MYSQL_* and MYSQL_SSL_CA_HOST_PATH (an existing absol
 
 ## Applying Audit/History optimizations
 
-Install the updated requirements (FastAPI >=0.121.1 is required for media dependency function scope; see [FastAPI early-exit dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#early-exit-and-scope)). Run `python -m alembic upgrade head` from `backend/` before starting the updated backend (required head: `0007_history_audit_indexes`). Deploy frontend and backend together. Set `AUTH_SESSION_SECRET` to a strong shared backend-only secret for multiple workers; never expose it through `NEXT_PUBLIC_*`. Without a stable shared secret, sessions are intentionally invalidated by process restarts and may fail between workers. Existing Basic browser sessions use the compatibility path until the next login; sign out and sign in to obtain the faster Bearer session. Password changes invalidate Bearer sessions immediately. These changes do not increase the database pool size.
+Install the updated requirements (FastAPI >=0.121.1 is required for media dependency function scope; see [FastAPI early-exit dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#early-exit-and-scope)). Run `python -m alembic upgrade head` from `backend/` before starting the updated backend (required head: `0009_preserve_user_data`). Deploy frontend and backend together. Set `AUTH_SESSION_SECRET` to a strong shared backend-only secret for multiple workers; never expose it through `NEXT_PUBLIC_*`. Without a stable shared secret, sessions are intentionally invalidated by process restarts and may fail between workers. Existing Basic browser sessions use the compatibility path until the next login; sign out and sign in to obtain the faster Bearer session. Password changes invalidate Bearer sessions immediately. These changes do not increase the database pool size.
 
 
 ### Render deployment with migration
 
 For a native Python Render backend, set Root Directory to `backend`, Build Command to `pip install -r requirements.txt`, and Start Command to `python scripts/start_server.py`. For a Docker Render backend, keep Docker Command empty so the image uses the same entrypoint. An older explicit Uvicorn Docker Command must be cleared or replaced with `python scripts/start_server.py`.
 
-The entrypoint acquires a MySQL advisory lock, applies Alembic through `0007_history_audit_indexes`, releases the lock and starts Uvicorn on `0.0.0.0:$PORT`. Other instances wait up to 60 seconds for the lock. A failed migration or lock acquisition prevents API startup. Do not run migrations during the build; runtime has the database credentials and mounted CA. No separate pre-deploy step is required. Existing CI one-off `alembic upgrade head` commands remain valid; serialize these deploy jobs with service starts. Migration 0007 can recover when an earlier attempt created only one of its two indexes, but rejects an existing index with an unexpected column definition.
+The entrypoint acquires a MySQL advisory lock, applies Alembic through the current head (`0009_preserve_user_data`), commits and verifies the stored revision, releases the lock and starts Uvicorn on `0.0.0.0:$PORT`. Other instances wait up to 60 seconds for the lock. A failed migration or lock acquisition prevents API startup. Do not run migrations during the build; runtime has the database credentials and mounted CA. No separate pre-deploy step is required. Existing CI one-off `alembic upgrade head` commands remain valid; serialize these deploy jobs with service starts. Migration 0007 can recover when an earlier attempt created only one of its two indexes, but rejects an existing index with an unexpected column definition.
 
 Keep `MYSQL_*`, the Aiven CA secret file, Storage credentials and `AUTH_SESSION_SECRET` in the backend environment. This PR does not provision services or modify live Render settings. The frontend has no database migration; deploy its matching code after the backend is ready. Verify `/health`, login and the two list APIs after deployment. Do not downgrade the shared database while either release is serving traffic.
+
+
+#### Render: account deletion migration (0009)
+
+Deploy the backend commit containing `0009_preserve_user_data` before the matching
+frontend. Keep the existing startup migration path:
+
+| Render backend | Configuration |
+| --- | --- |
+| Native Python | Root Directory: `backend`; Build Command: `pip install -r requirements.txt`; Start Command: `python scripts/start_server.py` |
+| Docker | Use `backend/Dockerfile` with backend build context; Docker Command empty (the image CMD runs `python scripts/start_server.py`) |
+| HTTP health check | `/health` |
+
+Keep existing `MYSQL_*` and TLS CA configuration. Do not add a separate unguarded
+`alembic upgrade head` to the Build Command or run concurrent migration commands.
+The launcher already runs the upgrade under the MySQL advisory lock on startup.
+See [Render deploy phases](https://render.com/docs/deploys) and
+[health checks](https://render.com/docs/health-checks).
+
+Expected startup output includes:
+
+```text
+[startup] Applying database migrations through 0009_preserve_user_data
+[startup] Database ready at 0009_preserve_user_data
+```
+
+The second line is emitted only after the Alembic version is committed and read
+back successfully. Migration/lock/version-check failures exit before Uvicorn
+opens its port. A retry after partially committed MySQL DDL inspects the remaining
+foreign keys and drops only those still present; it does not delete application
+rows. After deployment, verify `/health` and admin Users Management without
+removing a real account merely to test the deployment. In a backend shell,
+`python -m alembic current` should report `0009_preserve_user_data (head)`.
+
+Migration 0009 retains related data and historical owner IDs when deleting a user.
+Do not reset the users AUTO_INCREMENT counter or reuse deleted IDs. This migration
+has no automatic downgrade: do not run `alembic downgrade` to roll back this release.
+Older backend releases also require their exact migration revision at startup,
+so rolling back the image alone after schema upgrade can fail readiness. Prepare
+an operator-reviewed compatibility/data recovery plan instead of downgrading
+shared retained data. No live Render configuration or database is changed by
+this repository update.
