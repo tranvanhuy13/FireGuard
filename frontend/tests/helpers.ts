@@ -70,7 +70,7 @@ export async function guardRealBackendPageRequests(page: Page): Promise<void> {
       if (!isLocal && !isExplicitlyAllowed) {
         await route.abort('blockedbyclient');
         throw new Error(
-          `Blocked browser request to non-local origin "${parsed.origin}" (${rawUrl}). ` +
+          `Blocked browser request to non-local origin "${parsed.origin}". ` +
           `Point frontend NEXT_PUBLIC_API_URL to localhost/127.0.0.1 or set E2E_ALLOW_REMOTE_BACKEND=true.`
         );
       }
