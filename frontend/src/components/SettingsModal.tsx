@@ -225,7 +225,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
 
 
                   <p className="text-xs text-gray-500">
-                    {botStateLabel("zalo")}{". "}
+                    {botStateLabel("zalo") ? `${botStateLabel("zalo")}. ` : null}
                     {t.settings.recipientHelp}{" "}
                     {notificationStatus.zalo && (language === "vi"
                       ? `Cấu hình: ${notificationStatus.zalo.configured ? "đầy đủ" : "chưa đầy đủ"}. Trường bị khóa lấy từ môi trường; chỉnh .env rồi khởi động lại backend. `

@@ -251,13 +251,13 @@ export default function CamerasPage() {
 
       <AnimatePresence>
         {showAddModal && (
-          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <motion.div initial={{y:50, opacity:0}} animate={{y:0, opacity:1}} exit={{y:50, opacity:0}} className="bg-white rounded-lg p-6 max-w-md w-full shadow-xl">
               <h2 className="text-xl font-bold mb-4">{editingCamera ? (t.pages.cameras.edit || 'Edit Camera') : t.pages.cameras.addCamera}</h2>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">{t.pages.cameras.name || 'Name'}</label>
-                  <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Main Gate" />
+                  <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder={t.monitoring.namePlaceholder} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t.pages.cameras.source || 'Source URL'}</label>
@@ -275,14 +275,14 @@ export default function CamerasPage() {
               {saveError && <p role="alert" className="text-red-600 mt-3">{saveError}</p>}
               <div className="mt-6 flex justify-end gap-3 pt-4 border-t">
                 <Button variant="outline" onClick={() => setShowAddModal(false)}>{t.pages.common.cancel}</Button>
-                <Button onClick={handleSave} disabled={saving || !formData.name.trim() || !formData.source.trim()}>{t.pages.common.saveSuccess ? 'Save' : 'Save'}</Button>
+                <Button onClick={handleSave} disabled={saving || !formData.name.trim() || !formData.source.trim()}>{t.monitoring.save}</Button>
               </div>
             </motion.div>
           </motion.div>
         )}
 
         {deletingCamera && (
-          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <motion.div initial={{scale:0.95, opacity:0}} animate={{scale:1, opacity:1}} exit={{scale:0.95, opacity:0}} className="bg-white rounded-lg p-6 max-w-sm w-full shadow-xl text-center">
               <h2 className="text-xl font-bold mb-2 text-red-600">{t.pages.cameras.delete}</h2>
               <p className="mb-6">{t.camera.confirmDelete || 'Are you sure you want to delete this camera?'}</p>
