@@ -56,8 +56,9 @@ test.describe('Bảo mật & Validation API Xác thực (FireGuard Backend)', ()
     });
 
     test('[TC_REG_005] đăng ký: username đã tồn tại -> 400 Username already registered', async ({ request }) => {
+      const u = newUser();
       const res = await request.post('/auth/signup', {
-        data: { username: REAL_USER.username, email: 'newuniqemail999@gmail.com', password: 'Password123' },
+        data: { username: REAL_USER.username, email: u.email, password: 'Password123' },
       });
       expect(res.status()).toBe(400);
       const data = await res.json();
@@ -65,8 +66,9 @@ test.describe('Bảo mật & Validation API Xác thực (FireGuard Backend)', ()
     });
 
     test('[TC_REG_006] đăng ký: email đã tồn tại -> 400 Email already registered', async ({ request }) => {
+      const u = newUser();
       const res = await request.post('/auth/signup', {
-        data: { username: 'newuniquename999', email: REAL_USER.email, password: 'Password123' },
+        data: { username: u.username, email: REAL_USER.email, password: 'Password123' },
       });
       expect(res.status()).toBe(400);
       const data = await res.json();
