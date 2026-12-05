@@ -7,6 +7,12 @@ export const MOCK_ADMIN = { identifier: 'admin', username: 'admin', password: 'a
 export const MOCK_OPERATOR = { identifier: 'operator', username: 'operator', password: 'operator123' };
 
 export const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
+export const FRONTEND_API_URL = process.env.NEXT_PUBLIC_API_URL?.trim() || '';
+
+export function isLocalHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return normalized === '127.0.0.1' || normalized === 'localhost' || normalized === '::1' || normalized === '[::1]';
+}
 
 export function isSafeIntegrationBackendUrl(urlString: string = BACKEND_URL): boolean {
   if (process.env.E2E_ALLOW_REMOTE_BACKEND === 'true') {
@@ -14,13 +20,70 @@ export function isSafeIntegrationBackendUrl(urlString: string = BACKEND_URL): bo
   }
   try {
     const { hostname } = new URL(urlString);
-    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1' || hostname === '[::1]';
+    return isLocalHostname(hostname);
   } catch {
     return false;
   }
 }
 
-export const hasSafeIntegrationBackend = isSafeIntegrationBackendUrl(BACKEND_URL);
+export const hasSafeIntegrationBackend =
+  isSafeIntegrationBackendUrl(BACKEND_URL) &&
+  (!FRONTEND_API_URL || isSafeIntegrationBackendUrl(FRONTEND_API_URL));
+
+const guardedPages = new WeakSet<Page>();
+
+function getAllowedOrigins(): Set<string> {
+  const allowed = new Set<string>();
+  for (const raw of [process.env.BASE_URL || 'http://localhost:3000', BACKEND_URL, FRONTEND_API_URL]) {
+    if (!raw) continue;
+    try {
+      const parsed = new URL(raw);
+      if (process.env.E2E_ALLOW_REMOTE_BACKEND === 'true' || isLocalHostname(parsed.hostname)) {
+        allowed.add(parsed.origin);
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+  }
+  return allowed;
+}
+
+/**
+ * Chặn mọi request từ trình duyệt đi ra ngoài origin local (hoặc origin được phép khi opt-in)
+ * để tránh lộ credential/OTP nếu frontend được build sẵn với NEXT_PUBLIC_API_URL trỏ tới môi trường từ xa.
+ */
+export async function guardRealBackendPageRequests(page: Page): Promise<void> {
+  if (guardedPages.has(page)) return;
+  guardedPages.add(page);
+
+  const allowedOrigins = getAllowedOrigins();
+  await page.route('**/*', async (route) => {
+    const rawUrl = route.request().url();
+    if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:') || rawUrl.startsWith('about:')) {
+      return route.fallback();
+    }
+    try {
+      const parsed = new URL(rawUrl);
+      const isLocal = isLocalHostname(parsed.hostname);
+      const isExplicitlyAllowed =
+        process.env.E2E_ALLOW_REMOTE_BACKEND === 'true' && allowedOrigins.has(parsed.origin);
+      if (!isLocal && !isExplicitlyAllowed) {
+        await route.abort('blockedbyclient');
+        throw new Error(
+          `Blocked browser request to non-local origin "${parsed.origin}" (${rawUrl}). ` +
+          `Point frontend NEXT_PUBLIC_API_URL to localhost/127.0.0.1 or set E2E_ALLOW_REMOTE_BACKEND=true.`
+        );
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith('Blocked browser request')) {
+        throw err;
+      }
+      await route.abort('blockedbyclient');
+      return;
+    }
+    return route.fallback();
+  });
+}
 
 // Tài khoản integration test đọc từ biến môi trường (không hardcode thông tin thật)
 export const REAL_USER = {
@@ -79,6 +142,7 @@ export async function enableMockMode(page: Page) {
 
 /** Tắt chế độ Mock để test trực tiếp với máy chủ Backend thật */
 export async function enableRealMode(page: Page) {
+  await guardRealBackendPageRequests(page);
   await page.addInitScript(() => {
     localStorage.removeItem('force_mock');
   });
@@ -161,6 +225,7 @@ export async function loginUI(
   rememberMe: boolean = false,
   expectSuccess: boolean = true
 ) {
+  await guardRealBackendPageRequests(page);
   await page.goto('/login');
   await page.fill('#identifier', identifier);
   await page.fill('#password', password);
@@ -187,6 +252,7 @@ export async function logoutUI(page: Page) {
 
 /** Gửi yêu cầu quên mật khẩu tại /forgot-password */
 export async function forgotPasswordUI(page: Page, email: string) {
+  await guardRealBackendPageRequests(page);
   await page.goto('/forgot-password');
   await page.fill('input[type="email"], #email', email);
   await page.click('button[type="submit"]');
