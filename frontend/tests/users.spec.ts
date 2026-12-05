@@ -82,7 +82,8 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
     const selfRow = page.locator('table tbody tr').filter({ hasText: '(You)' });
     await expect(selfRow).toBeVisible();
     await expect(selfRow.locator('select')).toBeDisabled();
-    await expect(selfRow.locator('button')).toBeDisabled();
+    await expect(selfRow.locator('button').first()).toBeDisabled();
+    await expect(selfRow.locator('button').nth(1)).toBeDisabled();
   });
 
   test('[TC_USR_004] USR_04: Admin thay đổi vai trò (Role), khóa tài khoản khác và hiển thị lỗi khi API trả về 409 Conflict', async ({ page }) => {
@@ -130,11 +131,11 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
     await memberRow.locator('select').selectOption('admin');
     await expect(memberRow.locator('select')).toHaveValue('admin');
 
-    await memberRow.locator('button').click();
+    await memberRow.locator('button').first().click();
     await expect(memberRow.locator('[data-status="blocked"]')).toBeVisible();
 
     failWith409 = true;
-    await memberRow.locator('button').click();
+    await memberRow.locator('button').first().click();
     await expect(page.getByText('Account must verify its email first')).toBeVisible();
   });
 

@@ -11,7 +11,7 @@ for (const language of ['vi', 'en'] as const) {
       sessionStorage.setItem('user_profile', JSON.stringify({ id: '1', username: 'admin', role: 'admin' }));
     }, language);
     const queries: URLSearchParams[] = [];
-    await page.route('http://127.0.0.1:18080/**', async route => {
+    await page.route(/.*(18080|:8000)\/.*/, async route => {
       const url = new URL(route.request().url());
       let body: unknown = {};
       if (url.pathname === '/users/me') body = { id: 1, username: 'admin', role: 'admin', is_active: true };

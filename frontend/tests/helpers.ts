@@ -9,7 +9,7 @@ export const MOCK_OPERATOR = { identifier: 'operator', username: 'operator', pas
 // Tài khoản thật đã đăng ký và xác thực trong Backend Database (example.db)
 export const REAL_USER = {
   username: 'vyvy',
-  password: 'vyvy12345678',
+  password: 'Thaovy@@38',
   email: 'vynguyen30082005@gmail.com'
 };
 
