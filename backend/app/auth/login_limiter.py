@@ -24,8 +24,9 @@ def reserve(db, identifier, user, client_ip):
     account = f"user:{user.id}" if user else "unknown:" + hashlib.sha256(normalized.encode()).hexdigest()
     scopes = [(account, ACCOUNT_LIMIT), ("ip:" + client_ip, IP_LIMIT)]
     ticket = uuid.uuid4().hex
-    db.begin_serialized()
     try:
+        # Do not wait behind another auth transaction until the socket times out.
+        db.begin_serialized(nowait=True)
         db.execute("DELETE FROM login_attempts WHERE expires_at <= ?", (now,))
         for scope, limit in scopes:
             rows = db.execute("SELECT expires_at FROM login_attempts WHERE scope = ? ORDER BY expires_at", (scope,)).fetchall()

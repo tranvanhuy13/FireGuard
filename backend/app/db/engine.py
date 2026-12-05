@@ -85,10 +85,13 @@ class Connection:
         values = [bind(sql, row)[1] for row in rows]
         return Result(self.connection.execute(statement, values))
 
-    def begin_serialized(self, name="auth"):
+    def begin_serialized(self, name="auth", *, nowait=False):
         # Call only before writes. End an earlier lookup's transaction first.
         self.rollback()
-        row = self.execute("SELECT name FROM transaction_locks WHERE name=? FOR UPDATE", (name,)).fetchone()
+        sql = "SELECT name FROM transaction_locks WHERE name=? FOR UPDATE"
+        if nowait:
+            sql += " NOWAIT"
+        row = self.execute(sql, (name,)).fetchone()
         if row is None:
             self.rollback()
             raise RuntimeError("Database lock rows missing; run alembic upgrade head")

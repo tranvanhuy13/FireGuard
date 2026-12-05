@@ -159,7 +159,7 @@ export default function AiSettingsPage() {
               onChange={e => setSettings({...settings, persistence: parseInt(e.target.value)})}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
             />
-            <p className="text-sm text-gray-500 mt-1">Number of consecutive frames an object must be detected to trigger an alert.</p>
+            <p className="text-sm text-gray-500 mt-1">{t.pages?.aiSettings?.persistenceHint || 'Number of consecutive frames an object must be detected to trigger an alert.'}</p>
           </div>
 
           <div>
@@ -173,7 +173,7 @@ export default function AiSettingsPage() {
               onChange={e => setSettings({...settings, cooldown: parseInt(e.target.value)})}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
             />
-            <p className="text-sm text-gray-500 mt-1">Time to wait before sending another alert for the same event type on the same camera.</p>
+            <p className="text-sm text-gray-500 mt-1">{t.pages?.aiSettings?.cooldownHint || 'Time to wait before sending another alert for the same event type on the same camera.'}</p>
           </div>
 
         </div>

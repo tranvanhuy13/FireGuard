@@ -705,6 +705,8 @@ export const vi = {
       cooldowns: "Thời gian chờ (giây)",
       restoreDefaults: "Khôi phục mặc định",
       save: "Lưu cài đặt",
+      persistenceHint: "Số khung hình liên tiếp phải phát hiện được đối tượng thì mới kích hoạt cảnh báo.",
+      cooldownHint: "Thời gian chờ trước khi gửi thêm cảnh báo cùng loại sự kiện trên cùng một camera.",
       warningHighLow: "Cảnh báo: Giá trị quá cao hoặc quá thấp có thể gây ra báo động giả/bỏ sót."
     },
     common: {

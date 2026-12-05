@@ -1,4 +1,6 @@
 from time import perf_counter
+import logging
+from sqlalchemy.exc import OperationalError
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -8,6 +10,17 @@ from app.users.models import User
 from .database import get_connection
 
 security = HTTPBasic(auto_error=False)
+logger = logging.getLogger(__name__)
+
+
+def auth_database_error(exc):
+    code = exc.orig.args[0] if getattr(exc.orig, "args", ()) else None
+    if code not in (1205, 1213, 2003, 2006, 2013, 3572):
+        raise exc
+    # Log only the numeric code: DB exceptions can contain SQL and connection data.
+    logger.warning("Authentication database temporarily unavailable (code=%s)", code)
+    raise HTTPException(503, "Authentication temporarily unavailable. Please try again.",
+                        headers={"Retry-After": "2"}) from None
 
 # Use the same bcrypt policy as real accounts, once per worker rather than request.
 _DUMMY_PASSWORD_HASH = get_password_hash("bug-015-dummy-password")
@@ -35,11 +48,15 @@ def get_auth_db(request: Request):
         yield None
         return
     request.state.auth_started = perf_counter()
-    db = get_connection()
+    db = None
     try:
+        db = get_connection()
         yield db
+    except OperationalError as exc:
+        auth_database_error(exc)
     finally:
-        db.close()
+        if db is not None:
+            db.close()
 
 
 def get_user(db, username: str):
@@ -101,6 +118,8 @@ def get_current_user(request: Request, db = Depends(get_auth_db), credentials: H
             )
         validate_account(user)
         return user
+    except OperationalError as exc:
+        auth_database_error(exc)
     finally:
         if db is not None:
             db.close()

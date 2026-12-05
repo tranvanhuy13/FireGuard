@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from app.auth import dependencies as auth
 from app.auth.session_routes import router as session_router
@@ -111,6 +112,28 @@ class AuthTimingTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.current_http()
         self.finish.assert_called_once_with(self.db, "ticket", ["scope"], True)
+
+    def test_database_timeout_or_busy_lock_returns_retryable_503(self):
+        for code in (1205, 1213, 2003, 2006, 2013, 3572):
+            with self.subTest(code=code):
+                self.reserve.side_effect = OperationalError("private SQL", {}, Exception(code, "private data"))
+                response = self.current_http()
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.headers["retry-after"], "2")
+                self.assertNotIn("private", response.text)
+        self.verify.assert_not_called()
+        self.finish.assert_not_called()
+
+    def test_database_connection_failure_returns_503(self):
+        self.app.dependency_overrides.clear()
+        with patch.object(auth, "get_connection", side_effect=OperationalError(None, None, Exception(2013, "timeout"))):
+            self.assertEqual(self.current_http().status_code, 503)
+        self.verify.assert_not_called()
+
+    def test_unknown_database_error_is_not_masked(self):
+        self.reserve.side_effect = OperationalError(None, None, Exception(1054, "unknown column"))
+        with self.assertRaises(OperationalError):
+            self.current_http()
 
     def test_account_checks_still_apply_after_valid_password(self):  # [TC_LOGIN_042]
         self.lookup.return_value = self.user
