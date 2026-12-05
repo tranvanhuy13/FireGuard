@@ -15,6 +15,7 @@ The backend is the authority for account roles. Frontend controls are only a use
 | Add, edit or delete cameras | Yes | Yes |
 | Read masked system settings and update AI/notification configuration | No | Yes |
 | List accounts, assign roles, block/unblock accounts | No | Yes |
+| Delete another account (retain related data) | No | Yes |
 
 ## HTTP and media credentials
 
@@ -29,6 +30,28 @@ Set the same private `STREAM_TOKEN_SECRET` on every backend worker to keep crede
 Zalo notifications include a direct presigned S3 GET link scoped to one snapshot, valid for 24 hours by default (`S3_SNAPSHOT_URL_TTL_SECONDS`). Anyone holding the link can read that image until expiration, subject to the storage provider's access policy and object availability. This S3 signature does not grant access to backend APIs or camera streams. The existing five-minute backend snapshot-token helper remains available for compatibility but is no longer used for Zalo delivery. Telegram continues uploading the image directly. Protected backend snapshot responses use `Cache-Control: no-store`.
 
 ## Account administration
+
+`DELETE /users/{user_id}` permanently removes only the account row. It requires
+a verified, unblocked administrator and rechecks that administrator inside the
+same serialized transaction used for role/status changes. Self-deletion is
+forbidden (403); missing accounts return 404 and removal of the last active
+administrator is rejected (409). Successful deletion records `user.delete` in
+the audit log. The Users page asks for confirmation and removes the row only
+after the API succeeds, with English/Vietnamese labels and retryable errors.
+
+Migration `0009_preserve_user_data` must be applied before running this version.
+It removes the five foreign keys from `owner_user_id` to `users.id`, preserving
+the owner IDs and all camera, event, snapshot, video-job and recipient rows.
+These historical IDs are never reassigned; do not reset the users AUTO_INCREMENT
+counter or manually reuse deleted IDs. Registering the same username/email
+creates a new account ID and does not grant access to retained data. Existing
+Basic credentials, API sessions and media tokens fail fresh account lookup;
+connected feeds close on their existing periodic authorization check. Audit
+history is retained. Background camera/video processing and existing signed
+object-storage links follow their existing lifecycle; deletion does not cancel
+jobs, stop cameras, send notifications or purge files. Snapshot retention still
+expires evidence on its normal schedule. Downgrade requires an explicit data
+reconciliation because retained owner IDs can no longer satisfy foreign keys.
 
 Migration runs during backend startup and adds `role` (default `user`) and `is_blocked` (default false), preserving existing accounts. Existing accounts named `admin` are **not** automatically promoted. Signup always creates an unverified `user`.
 

@@ -98,6 +98,14 @@ Both bots share the same warning body (detected class, confidence, time and sour
 
 ## Access control as implemented
 
+Admins can delete another account through `DELETE /users/{id}`, with self-delete
+and last-active-admin protection. Only the `users` row is deleted; operational
+data and audit history remain. Migration 0009 removes owner foreign keys while
+retaining owner IDs, which must never be reassigned. Deleted accounts cannot
+authenticate and a new signup does not inherit their records. Camera/video jobs
+and file-retention policies keep their existing lifecycle. See
+[account deletion](../AUTHORIZATION.md#account-administration).
+
 After the review fixes, long-lived feeds and sockets recheck media authorization
 every 30 seconds. Upload body parsing is bounded to two concurrent requests per
 process and 501 MiB including multipart overhead; the file limit remains 500 MiB.
