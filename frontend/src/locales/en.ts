@@ -668,6 +668,10 @@ export const en = {
       configAlerts: "Configure Telegram/Zalo Alerts"
     },
     users: {
+      deleteUser: "Delete user",
+      deleting: "Deleting...",
+      deleteConfirm: 'Delete account "{username}"? Only the account information will be deleted. Cameras, history, evidence, videos and recipients will be retained. The account will lose access. This cannot be undone.',
+      deleteFailed: "Could not delete this account. Refresh the list and try again.",
       title: "Users Management",
       searchPlaceholder: "Search users...",
       changeRole: "Change Role",

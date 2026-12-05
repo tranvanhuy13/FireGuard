@@ -28,7 +28,7 @@ targets = table("notification_targets", sa.Column("sequence", sa.Integer, primar
     sa.Column("id", sa.String(32), nullable=False, unique=True), sa.Column("kind", sa.String(16), nullable=False),
     sa.Column("channel", sa.String(16), nullable=False), sa.Column("friendly_name", sa.String(120), nullable=False),
     sa.Column("chat_id", sa.String(128), nullable=False), sa.Column("active", sa.Integer, nullable=False),
-    sa.Column("owner_user_id", sa.Integer, sa.ForeignKey("users.id")),
+    sa.Column("owner_user_id", sa.Integer),
     sa.UniqueConstraint("owner_user_id", "channel", "chat_id", name="notification_owner_channel_chat"))
 users = table("users", identity(), sa.Column("username", sa.String(255), unique=True),
     sa.Column("email", sa.String(320), unique=True), sa.Column("hashed_password", sa.Text),
@@ -39,9 +39,9 @@ users = table("users", identity(), sa.Column("username", sa.String(255), unique=
     sa.Column("full_name", sa.String(255)), sa.Column("phone", sa.String(32)), sa.Column("avatar_url", sa.Text().with_variant(LONGTEXT, "mysql")),
     sa.CheckConstraint("role IN ('user', 'admin')", name="users_role"))
 
-# Kept in sync with 0004; nullable legacy ownership deliberately grants nobody access.
+# Historical owner IDs survive account deletion (0009); never reassign them.
 for owned in (cameras, events):
-    owned.append_column(sa.Column("owner_user_id", sa.Integer, sa.ForeignKey("users.id")))
+    owned.append_column(sa.Column("owner_user_id", sa.Integer))
     sa.Index(f"{owned.name}_owner_id", owned.c.owner_user_id, owned.c.id)
 events.append_column(sa.Column("source_kind", sa.String(16), nullable=False, server_default="camera"))
 events.append_column(sa.Column("video_job_id", sa.String(32)))
@@ -49,14 +49,14 @@ events.append_column(sa.Column("video_time", sa.Double))
 events.append_column(sa.Column("video_name", sa.Text))
 sa.Index("events_owner_source_time_id", events.c.owner_user_id, events.c.source_kind, events.c.timestamp, events.c.id)
 snapshots = table("snapshots", sa.Column("name", sa.String(191), primary_key=True),
-    sa.Column("owner_user_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("owner_user_id", sa.Integer, nullable=False),
     sa.Column("source_kind", sa.String(16), nullable=False), sa.Column("source_id", sa.String(64), nullable=False),
     sa.Column("created_at", sa.Double, nullable=False), sa.Column("expires_at", sa.Double, nullable=False),
     sa.Column("deleted_at", sa.Double))
 sa.Index("snapshots_expiry", snapshots.c.deleted_at, snapshots.c.expires_at)
 video_jobs = table("video_jobs", sa.Column("sequence", sa.Integer, primary_key=True, autoincrement=True),
     sa.Column("id", sa.String(32), nullable=False, unique=True),
-    sa.Column("owner_user_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("owner_user_id", sa.Integer, nullable=False),
     sa.Column("payload", sa.Text, nullable=False))
 sa.Index("video_jobs_owner", video_jobs.c.owner_user_id, video_jobs.c.sequence)
 audit = table("audit_log", identity(), sa.Column("timestamp", sa.String(40), nullable=False),

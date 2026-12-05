@@ -668,6 +668,10 @@ export const vi = {
       configAlerts: "Cấu hình nhận cảnh báo Telegram/Zalo"
     },
     users: {
+      deleteUser: "Xóa người dùng",
+      deleting: "Đang xóa...",
+      deleteConfirm: 'Xóa tài khoản "{username}"? Chỉ thông tin tài khoản bị xóa. Camera, lịch sử, bằng chứng, video và người nhận thông báo vẫn được giữ lại. Tài khoản sẽ mất quyền truy cập. Không thể hoàn tác.',
+      deleteFailed: "Không thể xóa tài khoản này. Hãy tải lại danh sách và thử lại.",
       title: "Quản lý người dùng",
       searchPlaceholder: "Tìm kiếm người dùng...",
       changeRole: "Đổi vai trò",

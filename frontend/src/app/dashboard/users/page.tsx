@@ -1,11 +1,11 @@
 /* eslint-disable */
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import RequireRole from '@/components/RequireRole';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { UserCheck, UserX } from 'lucide-react';
+import { Trash2, UserCheck, UserX } from 'lucide-react';
 import { API_URL } from '@/config';
 import { isMockData } from '@/lib/api/client';
 
@@ -16,6 +16,28 @@ export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deletePending = useRef(false);
+
+  const handleDelete = async () => {
+    if (!deleteTarget || deletePending.current) return;
+    deletePending.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const res = await fetch(`${isMockData ? '' : API_URL}/users/${deleteTarget.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(t.pages.users.deleteFailed);
+      setUsers(previous => previous.filter(u => String(u.id) !== String(deleteTarget.id)));
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError(t.pages.users.deleteFailed);
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
+    }
+  };
 
   const fetchUsers = async () => {
     if (currentUser?.role !== "admin") return;
@@ -56,7 +78,7 @@ export default function UsersPage() {
   const isLastAdmin = (userId: string) => {
     const adminCount = users.filter(u => u.role === 'admin' && u.status === 'active').length;
     const targetUser = users.find(u => u.id === userId);
-    return adminCount <= 1 && targetUser?.role === 'admin';
+    return adminCount <= 1 && targetUser?.role === 'admin' && targetUser?.status === 'active';
   };
 
   const handleRoleChange = (userId: string, newRole: string) => {
@@ -118,7 +140,7 @@ export default function UsersPage() {
                       <select 
                         value={u.role}
                         onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                        disabled={u.username === currentUser?.username}
+                        disabled={deleteTarget !== null || u.username === currentUser?.username}
                         className="border rounded p-1 text-sm bg-white text-gray-700 disabled:opacity-50 disabled:bg-gray-100"
                       >
                         <option value="user">{t.dashboard?.roleUser || 'User'}</option>
@@ -137,11 +159,20 @@ export default function UsersPage() {
                     <td className="p-4 text-right">
                       <button 
                         onClick={() => handleToggleStatus(u.id, u.status)}
-                        disabled={u.username === currentUser?.username}
+                        disabled={deleteTarget !== null || u.username === currentUser?.username}
                         className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${u.status === 'active' ? 'text-red-600 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'}`}
                         title={u.status === 'active' ? (t.pages?.users?.block || 'Block') : (t.pages?.users?.unblock || 'Unblock')}
                       >
                         {u.status === 'active' ? <UserX className="w-5 h-5" /> : <UserCheck className="w-5 h-5" />}
+                      </button>
+                      <button
+                        onClick={() => { setDeleteError(''); setDeleteTarget(u); }}
+                        disabled={deleteTarget !== null || u.username === currentUser?.username || isLastAdmin(u.id)}
+                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        aria-label={`${t.pages.users.deleteUser}: ${u.username}`}
+                        title={t.pages.users.deleteUser}
+                      >
+                        <Trash2 className="w-5 h-5" />
                       </button>
                     </td>
                   </tr>
@@ -150,6 +181,30 @@ export default function UsersPage() {
             </table>
           </div>
         </div>
+        {deleteTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <section role="dialog" aria-modal="true" aria-labelledby="delete-user-title" aria-describedby="delete-user-description"
+              className="w-full max-w-md rounded-xl bg-white dark:bg-slate-900 p-6 shadow-xl text-gray-900 dark:text-slate-100"
+              onKeyDown={event => {
+                if (event.key === 'Escape' && !deletePending.current) setDeleteTarget(null);
+                if (event.key === 'Tab') {
+                  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+                  const first = buttons[0], last = buttons[buttons.length - 1];
+                  if (!first) { event.preventDefault(); return; }
+                  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                  if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+                }
+              }}>
+              <h2 id="delete-user-title" className="text-lg font-semibold">{t.pages.users.deleteUser}</h2>
+              <p id="delete-user-description" className="mt-3 text-sm">{t.pages.users.deleteConfirm.replace('{username}', deleteTarget.username)}</p>
+              {deleteError && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{deleteError}</p>}
+              <div className="mt-6 flex justify-end gap-3">
+                <button autoFocus disabled={deleting} onClick={() => setDeleteTarget(null)} className="rounded-lg border px-4 py-2 disabled:opacity-50">{t.pages.common.cancel}</button>
+                <button disabled={deleting} onClick={handleDelete} className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 disabled:opacity-50">{deleting ? t.pages.users.deleting : t.pages.users.deleteUser}</button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     </RequireRole>
   );

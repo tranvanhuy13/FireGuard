@@ -74,6 +74,15 @@ removed per scope.
 
 ## Frontend checks
 
+Account deletion: run `python -m pytest tests/unit/test_user_delete.py -q` from
+backend. It exercises the real router and disposable SQLite persistence, checks
+retained rows are unchanged, validates authorization/rollback/audit behavior and
+rejects deleted-account API/media credentials. It does not prove MySQL DDL or
+cross-connection lock behavior. Run `npx playwright test tests/user_delete.spec.ts
+--project=chromium` against the isolated frontend/API origins below; both locales
+cover self-delete protection, cancel, API failure/retry, deletion and reload with
+intercepted requests. No production account is deleted.
+
 From `frontend/`:
 
 ```powershell
