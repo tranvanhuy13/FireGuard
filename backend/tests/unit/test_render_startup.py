@@ -5,12 +5,19 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from scripts import start_server
+from alembic.script import ScriptDirectory
+from alembic.config import Config
+
+
+def current_heads():
+    return ScriptDirectory.from_config(Config(str(start_server.BACKEND_DIR / 'alembic.ini'))).get_heads()
 
 
 @pytest.mark.parametrize("failure", [False, True])
 def test_migration_uses_locked_connection_and_always_releases(failure):  # [TC_SYS_026, TC_SYS_027]
     connection = MagicMock()
     connection.execute.return_value.scalar.return_value = 1
+    connection.execute.return_value.scalars.return_value.all.return_value = current_heads()
     engine = MagicMock()
     engine.connect.return_value.__enter__.return_value = connection
     error = RuntimeError("migration failed") if failure else None
@@ -27,6 +34,60 @@ def test_migration_uses_locked_connection_and_always_releases(failure):  # [TC_S
         assert "GET_LOCK" in str(connection.execute.call_args_list[0].args[0])
         assert "RELEASE_LOCK" in str(connection.execute.call_args_list[-1].args[0])
         dispose.assert_called_once()
+
+
+def test_stale_revision_after_upgrade_fails_and_releases_lock():
+    connection = MagicMock()
+    connection.execute.return_value.scalar.return_value = 1
+    connection.execute.return_value.scalars.return_value.all.return_value = ['0008_retire_legacy_ai']
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = connection
+    with patch('app.db.engine.get_engine', return_value=engine), \
+         patch('app.db.engine.dispose_engine') as dispose, patch('alembic.command.upgrade'):
+        with pytest.raises(RuntimeError, match='required revision'):
+            start_server.migrate()
+    assert 'RELEASE_LOCK' in str(connection.execute.call_args_list[-1].args[0])
+    dispose.assert_called_once()
+
+
+def test_current_head_is_logged_after_version_is_committed(capsys):
+    connection = MagicMock()
+    connection.execute.return_value.scalar.return_value = 1
+    connection.execute.return_value.scalars.return_value.all.return_value = current_heads()
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = connection
+    with patch('app.db.engine.get_engine', return_value=engine), \
+         patch('app.db.engine.dispose_engine'), patch('alembic.command.upgrade'):
+        start_server.migrate()
+    assert connection.commit.call_count == 2
+    assert f'[startup] Database ready at {current_heads()[0]}' in capsys.readouterr().out
+
+
+def test_user_data_migration_resumes_after_partial_mysql_ddl():
+    path = start_server.BACKEND_DIR / 'migrations/versions/0009_preserve_deleted_user_data.py'
+    spec = importlib.util.spec_from_file_location('preserve_user_data', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    inspector = MagicMock()
+    # First two constraints were dropped before a previous deploy failed. MySQL
+    # gives generated names to snapshot/video constraints, so never assume names.
+    inspector.get_foreign_keys.side_effect = [[], [],
+        [dict(name='snapshots_ibfk_1', referred_table='users', constrained_columns=['owner_user_id'])],
+        [dict(name='video_jobs_ibfk_1', referred_table='users', constrained_columns=['owner_user_id'])],
+        [dict(name='notification_targets_owner_fk', referred_table='users', constrained_columns=['owner_user_id']),
+         dict(name='unrelated', referred_table='other', constrained_columns=['other_id'])]]
+    with patch.object(module.op, 'get_bind'), patch.object(module.sa, 'inspect', return_value=inspector), \
+         patch.object(module.op, 'drop_constraint') as drop:
+        module.upgrade()
+    assert [call.args for call in drop.call_args_list] == [
+        ('snapshots_ibfk_1', 'snapshots'), ('video_jobs_ibfk_1', 'video_jobs'),
+        ('notification_targets_owner_fk', 'notification_targets')]
+    inspector.get_foreign_keys.side_effect = None
+    inspector.get_foreign_keys.return_value = []
+    with patch.object(module.op, 'get_bind'), patch.object(module.sa, 'inspect', return_value=inspector), \
+         patch.object(module.op, 'drop_constraint') as drop:
+        module.upgrade()
+    drop.assert_not_called()
 
 
 def test_lock_timeout_never_attempts_migration():  # [TC_SYS_028]
