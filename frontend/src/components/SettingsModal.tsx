@@ -133,12 +133,12 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-900/60 dark:bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="p-6 border-b border-white/5 flex items-center justify-between bg-[#0a0a0a]">
-          <h2 className="text-xl font-bold text-white">{t.settings.title}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">
+        <div className="p-6 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
+          <h2 className="text-xl font-bold text-navy-900 dark:text-slate-100">{t.settings.title}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-navy-900 dark:text-slate-400 dark:hover:text-slate-100">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -159,16 +159,16 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
         {isAdmin ? (
           <>
             {/* Tabs */}
-            <div className="flex border-b border-white/5">
+            <div className="flex border-b border-gray-100 dark:border-slate-800">
               <button
                 onClick={() => setActiveTab("zalo")}
-                className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "zalo" ? "bg-white/5 text-white border-b-2 border-sky-500" : "text-gray-400 hover:text-white"}`}
+                className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "zalo" ? "bg-gray-50 dark:bg-white/5 text-navy-900 dark:text-white border-b-2 border-sky-500" : "text-gray-500 hover:text-navy-900 dark:text-gray-400 dark:hover:text-white"}`}
               >
                 Zalo
               </button>
               <button
                 onClick={() => setActiveTab("telegram")}
-                className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "telegram" ? "bg-white/5 text-white border-b-2 border-blue-500" : "text-gray-400 hover:text-white"}`}
+                className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === "telegram" ? "bg-gray-50 dark:bg-white/5 text-navy-900 dark:text-white border-b-2 border-blue-500" : "text-gray-500 hover:text-navy-900 dark:text-gray-400 dark:hover:text-white"}`}
               >
                 {t.settings.telegramTab}
               </button>
@@ -178,7 +178,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             <div className="p-6 space-y-4">
               {message && (
                 <div
-                  className={`p-3 rounded text-sm ${message.type === "success" ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"}`}
+                  className={`p-3 rounded text-sm ${message.type === "success" ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"}`}
                 >
                   {message.text}
                 </div>
@@ -194,17 +194,17 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       disabled={notificationStatus.zalo?.source.enabled === "environment"}
                       checked={settings.zalo_enabled === "true"}
                       onChange={handleChange}
-                      className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-sky-500 focus:ring-sky-500"
+                      className="w-4 h-4 rounded bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-sky-500 focus:ring-sky-500"
                     />
                     <label
                       htmlFor="zalo_enabled"
-                      className="text-white text-sm font-medium"
+                      className="text-navy-900 dark:text-white text-sm font-medium"
                     >
                       {t.settings.enableZalo}
                     </label>
                   </div>
 
-                  <div className="bg-sky-500/10 p-3 rounded text-xs text-sky-300 mb-4 whitespace-pre-line">
+                  <div className="bg-sky-50 dark:bg-sky-500/10 p-3 rounded text-xs text-sky-700 dark:text-sky-300 mb-4 whitespace-pre-line">
                     {fillTabs(t.settings.zaloHelp)}
                   </div>
 
@@ -218,7 +218,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       disabled={notificationStatus.zalo?.source.bot_token === "environment"}
                       value={settings.zalo_bot_token}
                       onChange={handleChange}
-                      className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-sky-500 outline-none"
+                      className="w-full bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded px-3 py-2 text-gray-900 dark:text-white text-sm focus:border-sky-500 outline-none"
                       placeholder="12345689:abc-xyz"
                     />
                   </div>
@@ -245,17 +245,17 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       disabled={notificationStatus.telegram?.source.enabled === "environment"}
                       checked={settings.telegram_enabled === "true"}
                       onChange={handleChange}
-                      className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-blue-500 focus:ring-blue-500"
+                      className="w-4 h-4 rounded bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500"
                     />
                     <label
                       htmlFor="telegram_enabled"
-                      className="text-white text-sm font-medium"
+                      className="text-navy-900 dark:text-white text-sm font-medium"
                     >
                       {t.settings.enableTelegram}
                     </label>
                   </div>
 
-                  <div className="bg-blue-500/10 p-3 rounded text-xs text-blue-300 mb-4 whitespace-pre-line">
+                  <div className="bg-blue-50 dark:bg-blue-500/10 p-3 rounded text-xs text-blue-700 dark:text-blue-300 mb-4 whitespace-pre-line">
                     {t.settings.telegramHelp}
                   </div>
 
@@ -269,7 +269,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
                       disabled={notificationStatus.telegram?.source.bot_token === "environment"}
                       value={settings.telegram_bot_token}
                       onChange={handleChange}
-                      className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
+                      className="w-full bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded px-3 py-2 text-gray-900 dark:text-white text-sm focus:border-blue-500 outline-none"
                     />
                   </div>
 
@@ -285,18 +285,18 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             </div>
           </>
         ) : (
-          <p className="p-6 text-sm text-gray-400">
+          <p className="p-6 text-sm text-gray-500 dark:text-gray-400">
             {t.settings.adminOnlyHint}
           </p>
         )}
 
         {/* Footer */}
-        <div className="p-6 border-t border-white/5 flex justify-end gap-3 bg-black/20">
+        <div className="p-6 border-t border-gray-100 dark:border-slate-800 flex justify-end gap-3 bg-gray-50 dark:bg-black/20">
           {canTest && (
             <button
               onClick={handleTest}
               disabled={loading}
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded text-sm transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-white rounded text-sm transition-colors disabled:opacity-50"
             >
               {t.settings.test}
             </button>
@@ -305,7 +305,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             <button
               onClick={handleSave}
               disabled={loading}
-              className="px-4 py-2 bg-white text-black hover:bg-gray-200 rounded text-sm font-medium transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white dark:bg-white dark:text-black dark:hover:bg-gray-200 rounded text-sm font-medium transition-colors disabled:opacity-50"
             >
               {t.settings.save}
             </button>
