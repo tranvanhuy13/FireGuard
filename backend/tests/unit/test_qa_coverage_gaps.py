@@ -87,7 +87,7 @@ class TestUsersAliasAndRoleEdges(unittest.TestCase):
 
         self.app.dependency_overrides[get_db] = override_db
         self._patches = [
-            patch.object(Connection, "begin_serialized", lambda conn_self, name="auth": conn_self.rollback()),
+            patch.object(Connection, "begin_serialized", lambda conn_self, name="auth", **kwargs: conn_self.rollback()),
             patch("app.users.routes.log_action"),
         ]
         for p in self._patches:

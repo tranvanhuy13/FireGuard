@@ -19,6 +19,14 @@ It sets `MODEL_PATH=best.pt`. Relative model paths are anchored to the backend d
 
 ## Backend variables
 
+Login reserves its shared failure budget using a non-waiting MySQL auth-row
+lock (`FOR UPDATE NOWAIT`, MySQL 8+). If the lock is busy or a transient database
+connection/transaction error occurs during authentication, the API returns
+`503` with `Retry-After: 2`. The client can try again; the server does not replay
+the transaction or bypass rate limiting. Other auth operations retain their
+existing lock behavior. Repeated failures require checking MySQL lock waits and
+network/database health; increasing the frontend timeout does not fix them.
+
 Local webcams (numeric sources `0`–`63`) start disabled when loaded from the
 database, even if their saved `is_active` is enabled. Enable them explicitly in
 the camera UI after backend startup. Network cameras retain their saved state.

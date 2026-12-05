@@ -38,7 +38,7 @@ def auth_sqlite_db():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    with patch.object(Connection, "begin_serialized", lambda self, name="auth": self.rollback()), \
+    with patch.object(Connection, "begin_serialized", lambda self, name="auth", **kwargs: self.rollback()), \
          patch("app.auth.audit.get_connection", side_effect=open_conn), \
          TestClient(app) as client:
         yield SimpleNamespace(client=client, engine=engine, open_conn=open_conn)
@@ -204,7 +204,7 @@ def test_forgot_and_reset_password_full_lifecycle(auth_sqlite_db):  # [TC_RST_02
 def test_login_limiter_account_and_ip_thresholds_and_success_cleanup(auth_sqlite_db):  # [TC_LOGIN_041]
     user = SimpleNamespace(id=7)
     with auth_sqlite_db.open_conn() as conn, \
-         patch.object(Connection, "begin_serialized", lambda self, name="auth": self.rollback()):
+         patch.object(Connection, "begin_serialized", lambda self, name="auth", **kwargs: self.rollback()):
         # Case-insensitive email normalization shares failure budget
         with patch.object(login_limiter.time, "time", return_value=1000.0):
             for i in range(4):
