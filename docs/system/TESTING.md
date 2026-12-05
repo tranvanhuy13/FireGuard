@@ -102,6 +102,21 @@ and cleared CSV filters. API responses are intercepted; no runtime database is u
 
 ## Browser tests
 
+Login/redirect regressions: start an isolated frontend with
+`NEXT_PUBLIC_API_URL=http://127.0.0.1:18080`,
+`NEXT_PUBLIC_WS_URL=ws://127.0.0.1:18080` and all `NEXT_PUBLIC_USE_MOCK*` flags false.
+Set `BASE_URL` to that frontend, then run
+`npx playwright test tests/login_redirect.spec.ts --project=chromium`.
+The suite starts its own FastAPI auth routes with a seeded disposable SQLite
+account. It uses real bcrypt, Basic login and signed Bearer sessions; only the
+MySQL locking syntax is adapted for SQLite; limiter queries and audit writes
+run against the disposable database. Unrelated dashboard transports are isolated. It never uses a personal account, runtime DB, camera or notification
+provider. Set `PYTHON_BIN` if the backend virtualenv is not at the standard path;
+set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome. Cases cover username/email
+login, saved sessions, external/control-character redirects, internal query/hash
+preservation and expired-session recovery. Run the parser matrix with
+`node --test tests/safe_redirect.unit.cjs`.
+
 Dashboard transport regressions run offline from `frontend/` with
 `npm run test:connection`. They use virtual timers and fake HTTP/WebSocket
 transports to cover delayed responses, timeout/retry, stale results, unmount,
