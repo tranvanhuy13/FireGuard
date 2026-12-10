@@ -92,6 +92,6 @@ test.describe('Lịch sử Sự cố & Báo cáo (Incident History Page)', () =>
     });
 
     await page.goto('/dashboard/history');
-    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toBeVisible();
   });
 });
