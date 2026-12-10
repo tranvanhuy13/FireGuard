@@ -88,6 +88,6 @@ test('[TC_NOTIF_002] admin retains management and test controls', async ({ page 
 test('[TC_NOTIF_003] recipient HTTP 503 displays an error', async ({ page }) => {
   await setup(page, 'user', 503);
   await page.goto('/dashboard/notifications');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Add Account|Thêm tài khoản)$/ })).toBeVisible();
 });
