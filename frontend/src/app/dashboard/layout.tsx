@@ -175,7 +175,7 @@ export default function DashboardLayout({
             <Link href="/dashboard/profile" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
               <div className="text-right hidden sm:block">
                 <div className="text-sm font-semibold text-navy-900 dark:text-slate-100">{user.fullName || user.username}</div>
-                <div className="text-xs text-gray-500 dark:text-slate-400 capitalize">
+                <div className="text-xs text-gray-500 dark:text-slate-400">
                   {user.role === 'admin' ? t.dashboard.roleAdmin : t.dashboard.roleUser}
                 </div>
               </div>
