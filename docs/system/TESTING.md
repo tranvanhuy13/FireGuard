@@ -64,6 +64,16 @@ Existing user management supports role/status updates and public signup; no admi
 user-create or user-delete route exists. These tests do not add those capabilities,
 contact real cameras, send bot/email messages or write the runtime MySQL database.
 
+
+## Dashboard statistics regression
+
+From backend run `python -m pytest tests/unit/test_event_stats.py tests/unit/test_routes_rbac_settings_cameras.py tests/unit/test_private_evidence.py tests/unit/test_event_history.py -q`.
+The statistics suite freezes the date and uses disposable SQLite to cover exact
+7/30-day calendar boundaries, zero days, actual fire/smoke totals, source filters,
+owner isolation, future exclusion, validation/auth and today totals above 50.
+Existing camera-only statistics behavior remains the API default.
+
+
 ## Backend offline suite
 
 From `backend/`, install `python -m pip install -r requirements-test.txt` in a

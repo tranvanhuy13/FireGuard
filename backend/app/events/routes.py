@@ -56,6 +56,11 @@ def get_alerts(current_user=Depends(get_current_user)):
     return {"alerts": formatted_alerts}
 
 @router.get("/stats")
-def get_stats(current_user=Depends(get_current_user)):
-    """Get daily event statistics."""
-    return {"stats": database.get_daily_stats(owner_user_id=current_user.id)}
+def get_stats(timeframe: Literal["week", "month"] = "week",
+              source: Literal["camera", "video", "all"] = "camera",
+              current_user=Depends(get_current_user)):
+    """Account-owned daily counts; camera remains the default for API clients."""
+    stats = database.get_daily_stats(days=30 if timeframe == "month" else 7,
+                                     owner_user_id=current_user.id, source=source)
+    return {"stats": stats, "today_count": stats[-1]["count"] if stats else 0,
+            "source": source, "timeframe": timeframe}

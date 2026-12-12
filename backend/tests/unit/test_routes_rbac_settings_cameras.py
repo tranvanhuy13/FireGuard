@@ -108,7 +108,7 @@ def test_alerts_and_stats_scope_by_owner():  # [TC_HIS_027]
 
         stats = client.get("/stats").json()["stats"]
         assert stats == [{"date": "2026-11-26", "count": 3}]
-        fake_db.get_daily_stats.assert_called_once_with(owner_user_id=42)
+        fake_db.get_daily_stats.assert_called_once_with(days=7, owner_user_id=42, source="camera")
 
 
 def test_detection_rules_boundary_values():  # [TC_DET_019]

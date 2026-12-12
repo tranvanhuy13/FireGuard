@@ -82,7 +82,7 @@ The canonical settings are `fire_threshold` and `smoke_threshold` (percent), `pe
 
 `WS /ws/video-analysis/{job_id}` carries image and matching detection/timestamp data. Metadata-only updates omit the image. Playback slows when inference cannot keep pace; the frontend displays buffering. Preview is silent and does not implement arbitrary seeking.
 
-Pause/resume operates on a job. Restart creates a new run that shares the retained source. Stop cancels active or queued work. Uploads are retained until their last referencing job is evicted or shutdown removes them. Playback jobs are in memory, with creation/terminal result metadata archived in MySQL and a maximum of 20 live retained jobs and 24 preview evidence snapshots per video (plus first-notification evidence when the preview limit is reached). Uploaded-video evidence is persisted with source_kind='video' for the combined Fire Alert feed, and remains excluded from camera history/statistics and camera alarm cooldowns. The first confirmed fire and smoke evidence in each job is dispatched through independent bounded Zalo and Telegram queues (40 items per channel). Each channel has its own worker, so a stalled bot cannot block the other. Pause/resume does not requeue; restart creates a new scope and cancels unsent work from the old job, even when its analysis has finished. Cancelled jobs skip unsent work. An HTTP request already in progress cannot be recalled.
+Pause/resume operates on a job. Restart creates a new run that shares the retained source. Stop cancels active or queued work. Uploads are retained until their last referencing job is evicted or shutdown removes them. Playback jobs are in memory, with creation/terminal result metadata archived in MySQL and a maximum of 20 live retained jobs and 24 preview evidence snapshots per video (plus first-notification evidence when the preview limit is reached). Uploaded-video evidence is persisted with source_kind='video' for the combined Fire Alert feed, and remains excluded from camera history, camera-only statistics and camera alarm cooldowns. The first confirmed fire and smoke evidence in each job is dispatched through independent bounded Zalo and Telegram queues (40 items per channel). Each channel has its own worker, so a stalled bot cannot block the other. Pause/resume does not requeue; restart creates a new scope and cancels unsent work from the old job, even when its analysis has finished. Cancelled jobs skip unsent work. An HTTP request already in progress cannot be recalled.
 
 The job's `notifications` metadata records per-class/per-channel `queued`, `sending`, `retrying`, `sent`, `failed`, `disabled`, `unconfigured`, or `cancelled` outcomes and attempt counts. `notification_pending` counts unfinished channel deliveries. Each video delivery gets one HTTP attempt per dispatch, at most three dispatches for transient errors, with delayed retries yielding to other ready jobs. Invalid credentials/permissions do not retry automatically. Manual retry targets only one unsuccessful channel and preserves successful channels. WebSockets stay open after playback finishes until pending notifications settle. Snapshot attachments are pinned against maintenance until both channels settle; local cleanup is delegated to background maintenance, and retrying Telegram can restore a local attachment from object storage; jobs with pending notifications cannot be evicted. Evidence referenced by a successful notification is preserved after job eviction so S3 links do not immediately break. All registered camera/video/periodic evidence is retained for seven days from capture, including notified evidence; owned video evidence survives job eviction until that deadline. Notification work and deduplication are in memory and are not recovered across backend restarts.
 
@@ -154,3 +154,21 @@ Audit uses server-side search, action/date filters, sorting and bounded paginati
 The frontend debounces search by 300 ms and keeps up to 30 list responses in memory for five seconds, scoped to the active authentication header. Refresh and incident-status writes invalidate list caches; canceled/stale requests cannot overwrite new state. CSV export retrieves all matching server pages rather than only the displayed page. Both list APIs return `Cache-Control: no-store` and `Server-Timing` with authentication and total application duration (including auth connection acquisition, excluding network transfer).
 
 Migration `0007_history_audit_indexes` adds `(owner_user_id, source_kind, timestamp, id)` for History and `(timestamp, id)` for chronological Audit. Numbered pagination and exports retain OFFSET for compatibility; deep pages and substring search may still cost more on large datasets. Session logout clears browser credentials; an already copied token remains valid until expiry or a password change. No persistent server session/revocation table is introduced.
+
+
+## Dashboard statistics
+
+`GET /stats` accepts `timeframe=week|month` (default week) and
+`source=camera|video|all` (default camera for existing clients). Dashboard charts
+explicitly request all sources by default and offer source selection. Every query
+is scoped to the authenticated owner; legacy NULL-owner events remain excluded.
+The response includes `stats` rows with date, count, fireCount and smokeCount,
+plus today_count, source and timeframe. Counts come from persisted events, without
+estimating a class split. The selected range contains exactly 7 or 30 calendar
+days including today; missing days are zero-filled and tomorrow is excluded.
+Dates use the existing server-local wall-clock convention of event timestamp
+strings; this change does not reinterpret or migrate historical timestamps.
+The today card uses today_count for the selected source rather than counting the
+latest 50 alerts. HTTP failures are displayed separately from an empty period;
+request cleanup prevents an old range/source response from replacing the current
+selection. No schema change or historical data backfill is required.
