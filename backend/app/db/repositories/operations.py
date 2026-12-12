@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.db.engine import check_database, get_connection, read_rows
 from app.settings.cache import SettingsCache
+from .search import normalize_search, search_predicate
 
 
 def _load_settings():
@@ -69,11 +70,20 @@ def search_events(limit=50, offset=0, *, search="", event_type="all", status="al
         if value != "all":
             clauses.append(column + " = ?")
             args.append(value)
-    if search:
-        pattern = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-        clauses.append("(CAST(id AS CHAR) LIKE ? ESCAPE '!' OR CAST(camera_id AS CHAR) LIKE ? ESCAPE '!' OR camera_name LIKE ? ESCAPE '!')")
-        args.extend([pattern] * 3)
+    search = search.strip()
     with get_connection() as conn:
+        if search:
+            predicate, parameters = search_predicate(conn,
+                ("CAST(id AS CHAR)", "CAST(camera_id AS CHAR)", "camera_name", "type", "status", "timestamp"), search)
+            aliases = {"chay": ("type", "fire"), "khoi": ("type", "smoke"),
+                       "moi": ("status", "new"), "da xac nhan": ("status", "confirmed"),
+                       "bao dong gia": ("status", "false_alarm"), "false alarm": ("status", "false_alarm")}
+            alias = aliases.get(normalize_search(search))
+            if alias:
+                predicate = "(" + predicate + f" OR {alias[0]} = ?)"
+                parameters.append(alias[1])
+            clauses.append(predicate)
+            args.extend(parameters)
         if max_id is not None:
             clauses.append("id <= ?")
             args.append(max_id)
