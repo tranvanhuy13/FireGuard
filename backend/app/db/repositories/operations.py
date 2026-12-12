@@ -43,13 +43,32 @@ def get_recent_events(limit=50, *, owner_user_id):
                             (owner_user_id, limit)).fetchall()
 
 
-def get_daily_stats(days=7, *, owner_user_id):
-    # Preserve SQLite date('now', '-N days'): UTC date boundary, string comparison.
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+def get_daily_stats(days=7, *, owner_user_id, source="camera"):
+    """Calendar-day counts from persisted events, including today and zero days.
+
+    Event timestamps are stored as server-local wall-clock strings. Keep their
+    calendar convention rather than relabeling historical timestamps as UTC.
+    """
+    if days not in (1, 7, 30) or source not in ("camera", "video", "all"):
+        raise ValueError("Invalid statistics range or source")
+    today = datetime.now().date()
+    start = today - timedelta(days=days - 1)
+    end = today + timedelta(days=1)
+    source_clause = " AND source_kind=?" if source != "all" else " AND source_kind IN ('camera', 'video')"
+    args = [start.isoformat(), end.isoformat(), owner_user_id]
+    if source != "all":
+        args.append(source)
     with get_connection() as conn:
-        return conn.execute("SELECT SUBSTR(timestamp, 1, 10) AS date, COUNT(*) AS count "
-                            "FROM events WHERE timestamp >= ? AND owner_user_id=? AND source_kind='camera' "
-                            "GROUP BY date ORDER BY date ASC", (cutoff, owner_user_id)).fetchall()
+        rows = conn.execute(
+            "SELECT SUBSTR(timestamp, 1, 10) AS date, COUNT(*) AS count, "
+            "SUM(CASE WHEN type='fire' THEN 1 ELSE 0 END) AS fireCount, "
+            "SUM(CASE WHEN type='smoke' THEN 1 ELSE 0 END) AS smokeCount "
+            "FROM events WHERE timestamp >= ? AND timestamp < ? AND owner_user_id=?" + source_clause +
+            " GROUP BY date ORDER BY date ASC", args).fetchall()
+    by_date = {row["date"]: dict(row) for row in rows}
+    return [by_date.get((start + timedelta(days=i)).isoformat(),
+                       {"date": (start + timedelta(days=i)).isoformat(), "count": 0,
+                        "fireCount": 0, "smokeCount": 0}) for i in range(days)]
 
 
 def get_all_events(limit=100, offset=0):

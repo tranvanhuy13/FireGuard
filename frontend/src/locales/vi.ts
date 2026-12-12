@@ -342,6 +342,13 @@ export const vi = {
     markFalseAlarm: "Đánh dấu báo động giả",
   },
   stats: {
+    source: "Nguồn thống kê",
+    allSources: "Camera và video",
+    cameraSource: "Camera",
+    videoSource: "Video",
+    loading: "Đang tải thống kê…",
+    noDataInRange: "Không có sự kiện trong khoảng thời gian đã chọn",
+
     weeklyActivity: "Hoạt động trong 7/30 ngày qua",
     all: "Tất cả",
       noData: "Chưa có dữ liệu thống kê",

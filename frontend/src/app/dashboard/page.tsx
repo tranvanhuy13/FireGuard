@@ -3,7 +3,7 @@
 
 import CameraGrid from "@/components/CameraGrid";
 import AlertPanel, { Alert } from "@/components/AlertPanel";
-import StatsChart from "@/components/StatsChart";
+import StatsChart, { type StatsSource } from "@/components/StatsChart";
 import HistoryModal from "@/components/HistoryModal";
 import SettingsModal from "@/components/SettingsModal";
 import ResizeHandle from "@/components/ResizeHandle";
@@ -47,6 +47,11 @@ export default function Home() {
   const [statsHeight, setStatsHeight] = useState(26);
   const [dailyHeight, setDailyHeight] = useState(22);
   const [cameraFocus, setCameraFocus] = useState(false);
+  const [todayCount, setTodayCount] = useState<number | null>(null);
+  const [statsSource, setStatsSource] = useState<StatsSource>("all");
+  const onTodayCount = useCallback((count: number | null, source: StatsSource) => {
+    setTodayCount(count); setStatsSource(source);
+  }, []);
 
   // HTTP lifecycles deliberately do not depend on stream-token refreshes.
   useEffect(() => {
@@ -179,7 +184,7 @@ export default function Home() {
             className={`h-3 w-full shrink-0 ${cameraFocus ? "hidden" : "hidden lg:flex"}`} />
            <div id="monitoring-stats" className={`shrink-0 rounded-2xl bg-white border border-sky-100 overflow-hidden ${cameraFocus ? "hidden" : "hidden lg:block"}`}
              style={{ height: `${statsHeight}%` }}>
-              <StatsChart />
+              <StatsChart onTodayCount={onTodayCount} />
            </div>
         </div>
         <ResizeHandle orientation="vertical" label={t.dashboard.resizeAlerts} value={alertWidth} min={18} max={45}
@@ -194,10 +199,11 @@ export default function Home() {
             className="flex h-3 w-full shrink-0" />
           <div id="monitoring-daily" style={{ height: `${dailyHeight}%` }} className="min-h-[80px] shrink-0 rounded-2xl bg-white border border-sky-100 shadow-sm p-3 flex flex-col justify-center items-center relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-sky-50 to-white opacity-0 group-hover:opacity-100 transition-opacity" />
-            <span className="text-4xl font-bold text-navy-900 mb-2 relative z-10">{alerts.filter(a => new Date(a.timestamp.replace(' ', 'T')).toDateString() === new Date().toDateString()).length}</span>
+            <span className="text-4xl font-bold text-navy-900 mb-2 relative z-10">{todayCount ?? '—'}</span>
             <span className="text-xs text-gray-500 uppercase tracking-widest relative z-10">
               {t.stats.dailyCount}
             </span>
+            <span className="text-[10px] text-slate-500 relative z-10">{statsSource === "all" ? t.stats.allSources : statsSource === "camera" ? t.stats.cameraSource : t.stats.videoSource}</span>
           </div>
         </div>
       </div>
