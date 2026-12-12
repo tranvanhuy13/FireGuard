@@ -51,7 +51,7 @@ function AuditLogContent() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search);
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [total, setTotal] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [filterAction, setFilterAction] = useState('ALL');
@@ -92,7 +92,7 @@ function AuditLogContent() {
     if (!trimmed) return '';
     const query = normalizeSearchText(trimmed);
     const matches = knownActionCodes.filter(code => normalizeSearchText(translateAction(code)) === query);
-    return matches.length === 1 ? matches[0] : text;
+    return matches.length === 1 ? matches[0] : trimmed;
   }, [knownActionCodes, translateAction]);
 
   const serverQuery = useMemo(() => {
@@ -109,7 +109,7 @@ function AuditLogContent() {
   }, [rowsPerPage, page, debouncedSearch, filterAction, sortCol, sortDesc, dateFrom, dateTo, resolveSearchTerm]);
 
   useEffect(() => {
-    if (!isMockData && search !== debouncedSearch) return;
+    if (!isMockData && search.trim() !== debouncedSearch) return;
     let isMounted = true;
     const controller = new AbortController();
     const fetchLogs = async () => {
@@ -251,9 +251,9 @@ function AuditLogContent() {
         if (!isNaN(to.getTime()) && !isNaN(logDate.getTime()) && logDate > to) return false;
       }
 
-      if (search) {
-        const q = search.toLowerCase();
-        const searchStr = `${log.user} ${log.fullName || ''} ${translateAction(log.action)} ${log.action} ${translateTarget(log.target)} ${log.ip} ${translateResult(log.result)} ${log.details || ''}`.toLowerCase();
+      if (debouncedSearch) {
+        const q = normalizeSearchText(debouncedSearch);
+        const searchStr = normalizeSearchText(`${log.user} ${log.fullName || ''} ${translateAction(log.action)} ${log.action} ${translateTarget(log.target)} ${log.ip} ${translateResult(log.result)} ${log.details || ''}`);
         if (!searchStr.includes(q)) return false;
       }
       return true;
@@ -265,7 +265,7 @@ function AuditLogContent() {
       return 0;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logs, search, filterAction, filterResult, dateFrom, dateTo, sortCol, sortDesc, n]);
+  }, [logs, debouncedSearch, filterAction, filterResult, dateFrom, dateTo, sortCol, sortDesc, n]);
 
   const paginatedLogs = useMemo(() => {
     if (!isMockData) return logs;
@@ -286,7 +286,7 @@ function AuditLogContent() {
   };
 
   const handleExport = async () => {
-    if (exporting) return;
+    if (exporting || loading || search.trim() !== debouncedSearch) return;
     setExporting(true);
     try {
     let exported = filteredLogs;
@@ -345,20 +345,20 @@ function AuditLogContent() {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{n.title}</h1>
           <p className="text-slate-500 mt-2">{n.subtitle}</p>
         </div>
-        <button disabled={exporting || loading} onClick={handleExport} className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-xl shadow-sm transition-colors font-medium">
+        <button disabled={exporting || loading || search.trim() !== debouncedSearch} onClick={handleExport} className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-xl shadow-sm transition-colors font-medium">
           <Download className="w-4 h-4" /> {n.export}
         </button>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col flex-1">
         {/* Filters */}
-        <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap gap-4 items-center">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(200px,1fr)_minmax(200px,240px)_180px_180px] gap-4 items-end">
+          <div className="relative min-w-0">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="text" placeholder={n.search} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm" />
+            <input type="text" placeholder={n.search} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="h-10 w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm" />
           </div>
 
-          <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
+          <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPage(1); }} className="h-10 w-full min-w-0 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
             <option value="ALL">{n.filterAction} ({n.all || 'Tất cả'})</option>
             {actionOptions.map(act => (
               <option key={act} value={act}>{translateAction(act)}</option>
@@ -366,7 +366,7 @@ function AuditLogContent() {
           </select>
 
           {isMockData && (
-            <select value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
+            <select value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(1); }} className="h-10 w-full min-w-0 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
               <option value="ALL">{n.filterResult} ({n.all || 'Tất cả'})</option>
               <option value="success">{n.results.success}</option>
               <option value="failed">{n.results.failed}</option>
@@ -375,15 +375,15 @@ function AuditLogContent() {
 
           <label className="flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-300">
             <span>{n.dateFromTitle}</span>
-          <input type="date" max={dateTo || today} value={dateFrom} onChange={e => { const value = e.target.value; if (value && (value > today || (dateTo && value > dateTo))) return; setDateFrom(value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
+          <input type="date" max={dateTo || today} value={dateFrom} onChange={e => { const value = e.target.value; if (value && (value > today || (dateTo && value > dateTo))) return; setDateFrom(value); setPage(1); }} className="h-10 w-full min-w-0 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateFromTitle} />
           </label>
           <label className="flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-300">
             <span>{n.dateToTitle}</span>
-          <input type="date" min={dateFrom || undefined} max={today} value={dateTo} onChange={e => { const value = e.target.value; if (value && (value > today || (dateFrom && value < dateFrom))) return; setDateTo(value); setPage(1); }} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
+          <input type="date" min={dateFrom || undefined} max={today} value={dateTo} onChange={e => { const value = e.target.value; if (value && (value > today || (dateFrom && value < dateFrom))) return; setDateTo(value); setPage(1); }} className="h-10 w-full min-w-0 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 dark:[color-scheme:dark] outline-none" title={n.dateToTitle} />
           </label>
 
           {(search || filterAction !== 'ALL' || (isMockData && filterResult !== 'ALL') || dateFrom || dateTo) && (
-            <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
+            <button onClick={clearFilters} className="flex items-center gap-1 text-slate-500 hover:text-red-500 text-sm font-medium px-2 h-10 sm:col-span-2 xl:col-span-4"><FilterX className="w-4 h-4" /> {n.clearFilters}</button>
           )}
         </div>
 
@@ -404,7 +404,7 @@ function AuditLogContent() {
                 <th className="p-4 w-1/4">{n.cols.target}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&_tr]:h-14 [&_td]:align-middle">
               {loading && logs.length === 0 ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="border-b border-slate-100 animate-pulse">

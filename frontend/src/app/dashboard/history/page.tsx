@@ -26,7 +26,7 @@ export default function HistoryPage() {
   
   // filters, sort, pagination
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search);
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc'|'desc' }>({ key: 'timestamp', direction: 'desc' });
@@ -42,7 +42,7 @@ export default function HistoryPage() {
   }), [debouncedSearch, typeFilter, statusFilter, sortConfig]);
 
   useEffect(() => {
-    if (search !== debouncedSearch) return;
+    if (search.trim() !== debouncedSearch) return;
     const controller = new AbortController();
     let disposed = false;
     setLoading(true);
@@ -61,7 +61,7 @@ export default function HistoryPage() {
   }, [queryFor, currentPage, reload, search, debouncedSearch]);
 
   const handleExportCsv = async () => {
-    if (exporting) return;
+    if (exporting || search.trim() !== debouncedSearch) return;
     setExporting(true);
     setRequestError(false);
     try {
@@ -139,31 +139,33 @@ export default function HistoryPage() {
     <motion.div initial={{opacity:0}} animate={{opacity:1}} className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">{t.pages.history.title}</h1>
-        <button disabled={exporting || search !== debouncedSearch} onClick={handleExportCsv} className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 px-4 py-2 rounded-xl shadow-sm transition-colors font-medium"><Download className="w-4 h-4" /> {t.pages.history.exportCsv}</button>
+        <button disabled={exporting || search.trim() !== debouncedSearch} onClick={handleExportCsv} className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 px-4 py-2 rounded-xl shadow-sm transition-colors font-medium"><Download className="w-4 h-4" /> {t.pages.history.exportCsv}</button>
       </div>
       
-      <div className="flex flex-col md:flex-row gap-4">
-        <Input placeholder={t.pages.common.searchPlaceholder} value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} className="max-w-xs bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100" />
-        <select className="border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setCurrentPage(1); }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(200px,1fr)_200px_200px_auto] gap-4 items-end">
+        <Input placeholder={t.pages.common.searchPlaceholder} value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} className="min-w-0 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100" />
+        <select className="h-10 min-w-0 border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setCurrentPage(1); }}>
           <option value="all" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.allTypes || 'All Types'}</option>
           <option value="fire" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.notifications ? t.notifications.fire : "Fire"}</option>
           <option value="smoke" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.notifications ? t.notifications.smoke : "Smoke"}</option>
         </select>
-        <select className="border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}>
+        <select className="h-10 min-w-0 border border-gray-300 dark:border-slate-700 rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}>
           <option value="all" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.allStatuses || 'All Statuses'}</option>
           <option value="new" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.statusNew}</option>
           <option value="confirmed" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.statusConfirmed}</option>
           <option value="false_alarm" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100">{t.alerts.statusFalseAlarm}</option>
         </select>
+        {(search || typeFilter !== 'all' || statusFilter !== 'all') && <Button variant="outline" onClick={() => { setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setCurrentPage(1); }}>{t.auditLog.clearFilters}</Button>}
       </div>
 
-      {requestError && <p role="alert" className="text-red-600">{t.review.requestFailed}</p>}
-      {filteredAlerts.length === 0 ? (
+      {requestError && <div role="alert" className="flex items-center gap-4 text-red-600"><p>{t.review.requestFailed}</p><Button variant="outline" onClick={() => { clearPageCache(); setReload(value => value + 1); }}>{t.auditLog.errors.retry}</Button></div>}
+      {requestError ? null : filteredAlerts.length === 0 ? (
         <div className="text-center p-12 text-gray-500 dark:text-slate-400">{t.pages.common.empty}</div>
       ) : (
         <div className="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden flex flex-col border border-gray-200 dark:border-slate-800">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[800px] table-fixed text-left border-collapse">
+              <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-[15%]" /><col className="w-[15%]" /><col className="w-1/5" /></colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-slate-800/60 border-b border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 text-sm">
                   <th className="p-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700/50" onClick={() => requestSort('timestamp')}>{t.pages.history.time} {sortConfig.key === 'timestamp' && (sortConfig.direction === 'asc' ? '↑' : '↓')}</th>
@@ -173,7 +175,7 @@ export default function HistoryPage() {
                   <th className="p-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700/50" onClick={() => requestSort('status')}>{t.pages.history.status} {sortConfig.key === 'status' && (sortConfig.direction === 'asc' ? '↑' : '↓')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-gray-800 dark:text-slate-200 text-sm">
+              <tbody className="[&_tr]:h-14 [&_td]:align-middle [&_td]:break-words divide-y divide-gray-100 dark:divide-slate-800 text-gray-800 dark:text-slate-200 text-sm">
                 {currentItems.map(a => (
                   <tr key={a.id} className="border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors" onClick={() => setSelectedAlert(a)}>
                     <td className="p-4 text-gray-900 dark:text-slate-100">{formatDateTime(a.timestamp)}</td>

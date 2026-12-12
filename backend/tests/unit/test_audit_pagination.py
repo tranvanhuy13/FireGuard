@@ -124,3 +124,13 @@ def test_http_audit_filter_length_and_clamping_boundaries(audit_db):  # [TC_AUD_
         # Non-list endpoints are untouched by ListTimingMiddleware
         other = client.get("/auth/stream-token")
         assert "server-timing" not in other.headers
+
+
+def test_audit_search_ignores_case_accents_and_padding(audit_db):
+    with audit_db.begin() as conn:
+        conn.execute(metadata.tables["audit_log"].insert(), dict(
+            timestamp="2026-11-24T08:00:00+00:00", username="ĐẶNG", role="admin",
+            action="camera.update", target="Cổng chính", detail="Đổi ngưỡng"))
+    for term in ("  DANG  ", "CONG CHINH", "doi nguong"):
+        assert audit.search_audit(search=term)["total"] == 1
+    assert audit.search_audit(search="   ")["total"] == 66
