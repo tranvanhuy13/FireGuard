@@ -147,7 +147,7 @@ test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)'
     const chartTitle = page.getByText(/Activity over last 7\/30 days|Hoạt động 7\/30 ngày qua/i);
     await expect(chartTitle).toBeVisible();
     const chartContainer = chartTitle.locator('xpath=ancestor::div[contains(@class, "@container")][1]');
-    const fireLegend = chartContainer.getByText(/Fire Detected|Phát hiện lửa/i);
+    const fireLegend = chartContainer.getByText(/Fire Detected|Phát hiện (lửa|cháy)/i);
 
     await chartContainer.evaluate(el => {
       (el as HTMLElement).style.width = '700px';

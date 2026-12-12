@@ -420,7 +420,7 @@ export default function ProfilePage() {
               </label>
               <div className="w-full border border-gray-200 dark:border-slate-800 rounded-lg p-2.5 bg-gray-50 dark:bg-slate-800/50 flex items-center">
                 <span
-                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-full capitalize ${
+                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                     user?.role === 'admin'
                       ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
                       : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
