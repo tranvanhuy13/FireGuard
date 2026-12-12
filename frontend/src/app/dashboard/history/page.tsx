@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { API_URL } from '@/config';
+import { formatDateTime } from '@/lib/datetime';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function HistoryPage() {
@@ -175,7 +176,7 @@ export default function HistoryPage() {
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-gray-800 dark:text-slate-200 text-sm">
                 {currentItems.map(a => (
                   <tr key={a.id} className="border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors" onClick={() => setSelectedAlert(a)}>
-                    <td className="p-4 text-gray-900 dark:text-slate-100">{new Date(a.timestamp).toLocaleString()}</td>
+                    <td className="p-4 text-gray-900 dark:text-slate-100">{formatDateTime(a.timestamp)}</td>
                     <td className="p-4 text-gray-700 dark:text-slate-300">{a.camera_name || (a.camera_id != null ? `Cam ${a.camera_id}` : t.review.unknownCamera)}</td>
                     <td className="p-4 capitalize text-gray-700 dark:text-slate-300">{a.type === 'fire' ? t.notifications.fire : t.notifications.smoke}</td>
                     <td className="p-4 text-gray-700 dark:text-slate-300">{(a.confidence > 1 ? a.confidence : a.confidence * 100).toFixed(1)}%</td>
@@ -207,7 +208,7 @@ export default function HistoryPage() {
               <div className="space-y-4">
                 <EvidenceImage snapshot={selectedAlert.snapshot} alt={t.pages.history.snapshot} className="w-full h-48 object-cover bg-gray-100 dark:bg-slate-800 rounded-md" />
                 <div className="grid grid-cols-2 gap-4">
-                  <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.time}</span> <span className="text-gray-900 dark:text-slate-100">{new Date(selectedAlert.timestamp).toLocaleString()}</span></div>
+                  <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.time}</span> <span className="text-gray-900 dark:text-slate-100">{formatDateTime(selectedAlert.timestamp)}</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.camera}</span> <span className="text-gray-900 dark:text-slate-100">{selectedAlert.camera_name || (selectedAlert.camera_id != null ? `Cam ${selectedAlert.camera_id}` : t.review.unknownCamera)}</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.type}</span> <span className="capitalize text-gray-900 dark:text-slate-100">{selectedAlert.type === 'fire' ? t.notifications.fire : selectedAlert.type === 'smoke' ? t.notifications.smoke : selectedAlert.type}</span></div>
                   <div><span className="text-gray-500 dark:text-slate-400 block text-sm">{t.pages.history.confidence}</span> <span className="text-gray-900 dark:text-slate-100">{(selectedAlert.confidence > 1 ? selectedAlert.confidence : selectedAlert.confidence * 100).toFixed(1)}%</span></div>

@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { API_URL, WS_URL } from "@/config";
 import { authFetch } from "@/lib/api/authFetch";
 import { applyStreamFailures } from "@/lib/cameraView";
+import { formatClockTime } from '@/lib/datetime';
 import { startPolling, startAlertStream, mergeAlerts, type LoadState, type StreamState } from "@/lib/dashboardConnection";
 import { 
   normalizeAlert, 
@@ -135,7 +136,7 @@ export default function Home() {
       {notices.length > 0 && (
         <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           {notices.map(message => <p key={message}>{message}</p>)}
-          {lastUpdated && <p>{t.dashboard.lastUpdated}: {new Date(lastUpdated).toLocaleTimeString()}</p>}
+          {lastUpdated && <p>{t.dashboard.lastUpdated}: {formatClockTime(lastUpdated)}</p>}
           <button type="button" onClick={retry} className="mt-2 rounded-lg bg-sky-600 px-4 py-2 text-white hover:bg-sky-700">{t.dashboard.retry}</button>
         </div>
       )}

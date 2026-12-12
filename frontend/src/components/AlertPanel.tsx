@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 import { API_URL } from "../config";
+import { formatDateTime } from '../lib/datetime';
 import { motion, AnimatePresence } from "framer-motion";
 
 export interface Alert {
@@ -156,7 +157,7 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.alerts.time}</span>
-                  <span className="font-medium text-gray-900">{new Date(selectedAlert.timestamp).toLocaleString()}</span>
+                  <span className="font-medium text-gray-900">{formatDateTime(selectedAlert.timestamp)}</span>
                 </div>
                 <div>
                   <span className="block text-gray-500 text-xs uppercase tracking-wider mb-1">{t.pages.history.camera}</span>
@@ -308,7 +309,7 @@ const AlertPanel = ({ alerts, error }: AlertPanelProps) => {
                         {alert.type === "fire" ? t.alerts.fireDetected : alert.type === "smoke" ? t.alerts.smokeDetected : `${alert.type} ${t.alerts.event}`}
                       </h4>
                       <span className="text-[10px] text-gray-500 font-mono shrink-0">
-                        {alert.timestamp.split('T')[1]?.split('.')[0] || alert.timestamp}
+                        {formatDateTime(alert.timestamp)}
                       </span>
                     </div>
                     
