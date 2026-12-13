@@ -93,9 +93,10 @@ async function setupMockSession(page: Page, language: 'en' | 'vi' = 'en', role: 
         headers: CORS,
         json: {
           stats: [
-            { date: '2026-11-29', fireCount: 2, smokeCount: 1 },
-            { date: '2026-11-30', fireCount: 1, smokeCount: 3 },
+            { date: '2026-11-29', count: 3, fireCount: 2, smokeCount: 1 },
+            { date: '2026-11-30', count: 4, fireCount: 1, smokeCount: 3 },
           ],
+          today_count: 0,
         },
       });
     }
@@ -144,7 +145,7 @@ test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)'
     }
 
     // StatsChart inline legend (Fire / Smoke) is visible on wide panel and hides when narrowed below 480px
-    const chartTitle = page.getByText(/Activity over last 7\/30 days|Hoạt động 7\/30 ngày qua/i);
+    const chartTitle = page.getByRole('heading', { name: /Last 7 Days Activity|Hoạt động 7 ngày qua/i });
     await expect(chartTitle).toBeVisible();
     const chartContainer = chartTitle.locator('xpath=ancestor::div[contains(@class, "@container")][1]');
     const fireLegend = chartContainer.getByText(/Fire Detected|Phát hiện lửa/i);

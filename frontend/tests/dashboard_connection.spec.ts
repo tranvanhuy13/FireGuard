@@ -26,7 +26,7 @@ test('[TC_SYS_001] slow history does not block dashboard; recovery preserves liv
       body = { alerts: [] };
     }
     if (path === '/cameras') { cameraRequests++; body = { cameras: [] }; }
-    if (path === '/stats') body = { stats: [] };
+    if (path === '/stats') body = { stats: [], today_count: 0 };
     if (path === '/settings') body = { settings: {} };
     await route.fulfill({ json: body, headers });
   });
