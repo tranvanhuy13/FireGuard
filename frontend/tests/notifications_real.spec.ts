@@ -49,7 +49,7 @@ test.describe('Cảnh báo qua Telegram & Zalo — Real Backend Notification End
 
   const realBackendHeaders = basicAuth(REAL_USER.username, REAL_USER.password);
 
-  test('[TC_NOTIF_005] NOTIF_04: Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
+  test('[TC_NOTIF_005] Endpoint POST /test-notification trả về cấu trúc kết quả theo từng kênh (200 OK)', async ({ request }) => {
     const res = await request.post(`${BACKEND_URL}/test-notification`, { headers: realBackendHeaders });
     expect(res.status()).toBe(200);
     const data = await res.json();

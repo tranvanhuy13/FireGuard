@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
-test('[TC_AUD_013] audit target labels and CSV (vi)', async ({ page }) => {
+test('[TC_AUD_013] nhãn đối tượng audit và xuất CSV (vi)', async ({ page }) => {
   const recipient = '0123456789abcdef0123456789ab81f4';
   const targets = ['user:vyvy', 'alert:46', 'camera:1', recipient, 'unknown:42'];
   const labels = ['Người dùng: vyvy', 'Cảnh báo #46', 'Camera #1', 'Người nhận (…81f4)', 'unknown:42'];

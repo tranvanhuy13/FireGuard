@@ -41,7 +41,7 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     });
   });
 
-  test('[TC_REG_007] REG_01: Đăng ký thành công -> Gửi POST /auth/signup và chuyển sang màn hình xác thực OTP', async ({ page }) => {
+  test('[TC_REG_007] Đăng ký thành công -> Gửi POST /auth/signup và chuyển sang màn hình xác thực OTP', async ({ page }) => {
     const u = newUser();
     await submitRegister(page, u);
 
@@ -53,13 +53,13 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     ]);
   });
 
-  test('[TC_REG_008] REG_02: Để trống tất cả các trường -> Nút Đăng ký bị vô hiệu hóa (disabled)', async ({ page }) => {
+  test('[TC_REG_008] Để trống tất cả các trường -> Nút Đăng ký bị vô hiệu hóa (disabled)', async ({ page }) => {
     await page.goto('/register');
     const submitBtn = page.locator('button[type="submit"]');
     await expect(submitBtn).toBeDisabled();
   });
 
-  test('[TC_REG_009] REG_03: Username quá ngắn (< 3 ký tự) -> Báo lỗi', async ({ page }) => {
+  test('[TC_REG_009] Username quá ngắn (< 3 ký tự) -> Báo lỗi', async ({ page }) => {
     const u = newUser();
     await submitRegister(page, { ...u, username: 'ab' });
 
@@ -67,7 +67,7 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     expect(signupBodies).toHaveLength(0);
   });
 
-  test('[TC_REG_010] REG_04: Username chứa ký tự đặc biệt -> Báo lỗi', async ({ page }) => {
+  test('[TC_REG_010] Username chứa ký tự đặc biệt -> Báo lỗi', async ({ page }) => {
     const u = newUser();
     await submitRegister(page, { ...u, username: 'user@#$' });
 
@@ -75,7 +75,7 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     expect(signupBodies).toHaveLength(0);
   });
 
-  test('[TC_REG_011] REG_05: Email không đúng định dạng Gmail -> Báo lỗi validation', async ({ page }) => {
+  test('[TC_REG_011] Email không đúng định dạng Gmail -> Báo lỗi validation', async ({ page }) => {
     const u = newUser();
     await submitRegister(page, { ...u, email: 'invalid_user@notgmail.com' });
 
@@ -83,21 +83,21 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     expect(signupBodies).toHaveLength(0);
   });
 
-  test('[TC_REG_012] REG_07: Mật khẩu xác nhận không khớp -> Nút Đăng ký bị vô hiệu hóa (disabled)', async ({ page }) => {
+  test('[TC_REG_012] Mật khẩu xác nhận không khớp -> Nút Đăng ký bị vô hiệu hóa (disabled)', async ({ page }) => {
     const u = newUser();
     await fillRegister(page, { ...u, confirmPassword: 'DifferentPassword123' });
     const submitBtn = page.locator('button[type="submit"]');
     await expect(submitBtn).toBeDisabled();
   });
 
-  test('[TC_REG_013] REG_09: Password Requirements hiển thị checklist 4 điều kiện khi nhập mật khẩu', async ({ page }) => {
+  test('[TC_REG_013] Password Requirements hiển thị checklist 4 điều kiện khi nhập mật khẩu', async ({ page }) => {
     await page.goto('/register');
     await page.fill('#password', 'a');
     const checklist = page.getByText(/Yêu cầu mật khẩu|Password requirements/i);
     await expect(checklist.first()).toBeVisible();
   });
 
-  test('[TC_REG_014] REG_10: Password Strength Meter phản ánh độ mạnh của mật khẩu theo thời gian thực', async ({ page }) => {
+  test('[TC_REG_014] Password Strength Meter phản ánh độ mạnh của mật khẩu theo thời gian thực', async ({ page }) => {
     await page.goto('/register');
     const passInput = page.locator('#password');
     await passInput.fill('abc');
@@ -106,14 +106,14 @@ test.describe('1. Đăng ký tài khoản (Register)', () => {
     await expect(page.getByText(/^(Mạnh|Strong)$/i).first()).toBeVisible();
   });
 
-  test('[TC_REG_015] REG_11: Nút Đăng ký được kích hoạt (enabled) khi mật khẩu hợp lệ và xác nhận khớp', async ({ page }) => {
+  test('[TC_REG_015] Nút Đăng ký được kích hoạt (enabled) khi mật khẩu hợp lệ và xác nhận khớp', async ({ page }) => {
     const u = newUser();
     await fillRegister(page, u);
     const submitBtn = page.locator('button[type="submit"]');
     await expect(submitBtn).toBeEnabled();
   });
 
-  test('[TC_REG_016] REG_08: Chưa tích đồng ý điều khoản (Terms) -> Báo lỗi', async ({ page }) => {
+  test('[TC_REG_016] Chưa tích đồng ý điều khoản (Terms) -> Báo lỗi', async ({ page }) => {
     const u = newUser();
     await submitRegister(page, u, false);
 
@@ -144,7 +144,7 @@ test.describe('2. Xác thực OTP (Verify OTP)', () => {
     });
   });
 
-  test('[TC_OTP_005] OTP_02: Giao diện hiển thị đủ 6 ô số, gửi POST /auth/verify-otp và chuyển về /login?verified=true', async ({ page }) => {
+  test('[TC_OTP_005] Giao diện hiển thị đủ 6 ô số, gửi POST /auth/verify-otp và chuyển về /login?verified=true', async ({ page }) => {
     const u = newUser();
     await page.goto(`/verify-otp?target=${encodeURIComponent(u.email)}`);
 
@@ -167,7 +167,7 @@ test.describe('2. Xác thực OTP (Verify OTP)', () => {
     expect(verifyBodies).toEqual([{ email: u.email.toLowerCase(), otp: '123456' }]);
   });
 
-  test('[TC_OTP_006] OTP_03: Hiển thị bộ đếm thời gian hết hạn mã OTP', async ({ page }) => {
+  test('[TC_OTP_006] Hiển thị bộ đếm thời gian hết hạn mã OTP', async ({ page }) => {
     const u = newUser();
     await page.goto(`/verify-otp?target=${encodeURIComponent(u.email)}`);
 
@@ -175,7 +175,7 @@ test.describe('2. Xác thực OTP (Verify OTP)', () => {
     await expect(timerText.first()).toBeVisible();
   });
 
-  test('[TC_OTP_007] OTP_04: Nhập mã OTP sai báo lỗi, quá 5 lần bị khóa (429), nhấn Gửi lại mã mở khóa và xác thực thành công', async ({ page }) => {
+  test('[TC_OTP_007] Nhập mã OTP sai báo lỗi, quá 5 lần bị khóa (429), nhấn Gửi lại mã mở khóa và xác thực thành công', async ({ page }) => {
     await enableRealMode(page);
     let mode: 'invalid' | 'locked' | 'ok' = 'invalid';
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -224,14 +224,14 @@ test.describe('2. Xác thực OTP (Verify OTP)', () => {
 // 3. KIỂM THỬ ĐĂNG NHẬP (LOGIN - /login)
 // ============================================================================
 test.describe('3. Đăng nhập (Login)', () => {
-  test('[TC_LOGIN_009] LOG_02: Để trống trường -> Báo lỗi yêu cầu nhập đầy đủ', async ({ page }) => {
+  test('[TC_LOGIN_009] Để trống trường -> Báo lỗi yêu cầu nhập đầy đủ', async ({ page }) => {
     await page.goto('/login');
     await page.click('button[type="submit"]');
 
     await expect(page.locator('p.text-red-600').first()).toBeVisible();
   });
 
-  test('[TC_LOGIN_010] LOG_03: Mật khẩu dưới 8 ký tự -> Báo lỗi', async ({ page }) => {
+  test('[TC_LOGIN_010] Mật khẩu dưới 8 ký tự -> Báo lỗi', async ({ page }) => {
     await page.goto('/login');
     await page.fill('#identifier', 'admin');
     await page.fill('#password', '12345');
@@ -240,7 +240,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(page.locator('p.text-red-600').first()).toBeVisible();
   });
 
-  test('[TC_LOGIN_011] LOG_04: Sai mật khẩu -> Gửi Authorization Basic và báo lỗi không chính xác', async ({ page }) => {
+  test('[TC_LOGIN_011] Sai mật khẩu -> Gửi Authorization Basic và báo lỗi không chính xác', async ({ page }) => {
     await enableRealMode(page);
     let authHeaderSeen = '';
     await page.route(/.*(18080|:8000)\/auth\/login/, async route => {
@@ -258,7 +258,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(page).toHaveURL(/.*\/login/);
   });
 
-  test('[TC_LOGIN_012] LOG_05: Tài khoản không tồn tại -> Báo lỗi bảo mật chung (anti-enumeration)', async ({ page }) => {
+  test('[TC_LOGIN_012] Tài khoản không tồn tại -> Báo lỗi bảo mật chung (anti-enumeration)', async ({ page }) => {
     await enableRealMode(page);
     let authHeaderSeen = '';
     await page.route(/.*(18080|:8000)\/auth\/login/, async route => {
@@ -275,7 +275,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     expect(authHeaderSeen).toMatch(/^Basic /);
   });
 
-  test('[TC_LOGIN_013] LOG_11: Bị giới hạn tốc độ đăng nhập (429 Rate Limit) -> Khóa nút đăng nhập và hiển thị đếm ngược', async ({ page }) => {
+  test('[TC_LOGIN_013] Bị giới hạn tốc độ đăng nhập (429 Rate Limit) -> Khóa nút đăng nhập và hiển thị đếm ngược', async ({ page }) => {
     await enableRealMode(page);
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'retry-after': '45' };
     await page.route(/.*(18080|:8000)\/auth\/login/, async (route) => {
@@ -291,7 +291,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(page.locator('button[type="submit"]')).toBeDisabled();
   });
 
-  test('[TC_LOGIN_014] LOG_12: Tài khoản bị khóa (403 Account blocked) hoặc chưa xác thực (403 Account not verified) hiển thị thông báo lỗi phù hợp', async ({ page }) => {
+  test('[TC_LOGIN_014] Tài khoản bị khóa (403 Account blocked) hoặc chưa xác thực (403 Account not verified) hiển thị thông báo lỗi phù hợp', async ({ page }) => {
     await enableRealMode(page);
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     let detail = 'Account blocked';
@@ -313,7 +313,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(page).toHaveURL(/.*\/login/);
   });
 
-  test('[TC_LOGIN_015] LOG_06: Bật/tắt hiển thị mật khẩu (Eye Toggle)', async ({ page }) => {
+  test('[TC_LOGIN_015] Bật/tắt hiển thị mật khẩu (Eye Toggle)', async ({ page }) => {
     await page.goto('/login');
     const passInput = page.locator('#password');
     const eyeBtn = page.locator('button:has(svg.lucide-eye), button:has(svg.lucide-eye-off)');
@@ -326,7 +326,7 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(passInput).toHaveAttribute('type', 'text');
   });
 
-  test('[TC_LOGIN_016] LOG_07: Ghi nhớ đăng nhập (Remember me) lưu username vào localStorage và tự điền lại khi quay về /login', async ({ page }) => {
+  test('[TC_LOGIN_016] Ghi nhớ đăng nhập (Remember me) lưu username vào localStorage và tự điền lại khi quay về /login', async ({ page }) => {
     await page.goto('/login');
     await page.fill('#identifier', 'rememberedUser');
     await page.fill('#password', 'Password123');
@@ -340,14 +340,14 @@ test.describe('3. Đăng nhập (Login)', () => {
     await expect(page.locator('#identifier')).toHaveValue('rememberedUser');
   });
 
-  test('[TC_LOGIN_017] LOG_08: Click link "Quên mật khẩu?" -> Chuyển đến /forgot-password', async ({ page }) => {
+  test('[TC_LOGIN_017] Click link "Quên mật khẩu?" -> Chuyển đến /forgot-password', async ({ page }) => {
     await page.goto('/login');
     await page.click('a[href="/forgot-password"]');
 
     await expect(page).toHaveURL(/.*\/forgot-password/);
   });
 
-  test('[TC_LOGIN_018] LOG_09: Bấm link "Quay lại trang chủ" từ trang đăng nhập', async ({ page }) => {
+  test('[TC_LOGIN_018] Bấm link "Quay lại trang chủ" từ trang đăng nhập', async ({ page }) => {
     await page.goto('/login');
     await page.click('a[href="/"]');
 
@@ -362,7 +362,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 // ============================================================================
 test.describe('4. Đăng xuất (Logout)', () => {
   test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend logout test');
-  test('[TC_LOGIN_019] OUT_02: Sau khi đăng xuất, sessionStorage được dọn dẹp sạch', async ({ page }) => {
+  test('[TC_LOGIN_019] Sau khi đăng xuất, sessionStorage được dọn dẹp sạch', async ({ page }) => {
     await loginUI(page, REAL_USER.username, REAL_USER.password);
     await expect(page).toHaveURL(/.*\/dashboard/);
 
@@ -378,7 +378,7 @@ test.describe('4. Đăng xuất (Logout)', () => {
 // 5. KIỂM THỬ QUÊN VÀ ĐẶT LẠI MẬT KHẨU (FORGOT & RESET PASSWORD)
 // ============================================================================
 test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', () => {
-  test('[TC_RST_009] FGT_01: Để trống email và blur -> Nút gửi bị disabled và báo lỗi', async ({ page }) => {
+  test('[TC_RST_009] Để trống email và blur -> Nút gửi bị disabled và báo lỗi', async ({ page }) => {
     await page.goto('/forgot-password');
     // Khi email trống, nút submit bị disabled theo logic bảo vệ
     const submitBtn = page.locator('button[type="submit"]');
@@ -390,7 +390,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(page.locator('p.text-red-600, p:has(svg.lucide-alert-circle)').first()).toBeVisible();
   });
 
-  test('[TC_RST_010] FGT_02: Nhập email sai định dạng -> Báo lỗi email không hợp lệ', async ({ page }) => {
+  test('[TC_RST_010] Nhập email sai định dạng -> Báo lỗi email không hợp lệ', async ({ page }) => {
     await page.goto('/forgot-password');
     await page.locator('#email').fill('not-an-email');
     await page.locator('h2').click();
@@ -398,14 +398,14 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(page.locator('p.text-red-600, p:has(svg.lucide-alert-circle)').first()).toBeVisible();
   });
 
-  test('[TC_RST_011] FGT_04: Link "Quay lại đăng nhập" từ trang Quên mật khẩu', async ({ page }) => {
+  test('[TC_RST_011] Link "Quay lại đăng nhập" từ trang Quên mật khẩu', async ({ page }) => {
     await page.goto('/forgot-password');
     await page.click('a[href="/login"]');
 
     await expect(page).toHaveURL(/.*\/login/);
   });
 
-  test('[TC_RST_012] FGT_05: Vào thẳng /reset-password khi chưa có phiên -> Chuyển hướng về /forgot-password', async ({ page }) => {
+  test('[TC_RST_012] Vào thẳng /reset-password khi chưa có phiên -> Chuyển hướng về /forgot-password', async ({ page }) => {
     await page.goto('/reset-password');
     await page.evaluate(() => sessionStorage.removeItem('resetEmail'));
     await page.reload();
@@ -413,10 +413,10 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(page).toHaveURL(/.*\/forgot-password/);
   });
 
-  test.describe('Real Backend Forgot Password', () => {
+  test.describe('Quên mật khẩu chế độ Real Backend', () => {
     test.skip(!hasRealUserEmail, 'Set E2E_EMAIL (with local BACKEND_URL) to run real-backend forgot-password test');
 
-    test('[TC_RST_013] FGT_06: Chế độ Real Backend: Gửi yêu cầu quên mật khẩu thành công -> Điều hướng sang /reset-password (Commit 654c4c0)', async ({ page }) => {
+    test('[TC_RST_013] Chế độ Real Backend: Gửi yêu cầu quên mật khẩu thành công -> Điều hướng sang /reset-password (Commit 654c4c0)', async ({ page }) => {
       await enableRealMode(page);
       await forgotPasswordUI(page, REAL_USER.email);
 
@@ -425,7 +425,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     });
   });
 
-  test('[TC_RST_014] RST_01: Màn hình /reset-password hiển thị đầy đủ 6 ô OTP, bộ đếm thời gian và email đã che mờ', async ({ page }) => {
+  test('[TC_RST_014] Màn hình /reset-password hiển thị đầy đủ 6 ô OTP, bộ đếm thời gian và email đã che mờ', async ({ page }) => {
     await page.goto('/forgot-password');
     // Khởi tạo phiên hợp lệ trong sessionStorage
     await page.evaluate(() => {
@@ -447,7 +447,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(timer.first()).toBeVisible();
   });
 
-  test('[TC_RST_015] RST_02: Nhập sai mã OTP -> Báo lỗi mã không hợp lệ và số lần thử giảm', async ({ page }) => {
+  test('[TC_RST_015] Nhập sai mã OTP -> Báo lỗi mã không hợp lệ và số lần thử giảm', async ({ page }) => {
     await page.route('**/auth/verify-reset-otp', async (route) => {
       await route.fulfill({ status: 400, json: { detail: "INVALID_OTP" } });
     });
@@ -470,7 +470,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(errorAlert.first()).toBeVisible({ timeout: 5000 });
   });
 
-  test('[TC_RST_016] RST_04: Giai đoạn 2 - Kiểm tra validation quy tắc mật khẩu mới (BUG-010)', async ({ page }) => {
+  test('[TC_RST_016] Giai đoạn 2 - Kiểm tra validation quy tắc mật khẩu mới (BUG-010)', async ({ page }) => {
     await page.route('**/auth/verify-reset-otp', async (route) => {
       await route.fulfill({ status: 200, json: { message: "OTP verified", expires_in: 600 } });
     });
@@ -524,7 +524,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(submitBtn).toBeDisabled();
   });
 
-  test('[TC_RST_017] RST_05: Giai đoạn 2 - Mật khẩu xác nhận không khớp -> Báo lỗi', async ({ page }) => {
+  test('[TC_RST_017] Giai đoạn 2 - Mật khẩu xác nhận không khớp -> Báo lỗi', async ({ page }) => {
     await page.route('**/auth/verify-reset-otp', async (route) => {
       await route.fulfill({ status: 200, json: { message: "OTP verified", expires_in: 600 } });
     });
@@ -551,7 +551,7 @@ test.describe('5. Quên & Đặt lại mật khẩu (Forgot & Reset Password)', 
     await expect(page.locator('button[type="submit"]')).toBeDisabled();
   });
 
-  test('[TC_RST_018] RST_06: Giai đoạn 2 - Đổi mật khẩu thành công -> Chuyển về /login?resetSuccess=true', async ({ page }) => {
+  test('[TC_RST_018] Giai đoạn 2 - Đổi mật khẩu thành công -> Chuyển về /login?resetSuccess=true', async ({ page }) => {
     await page.route('**/auth/verify-reset-otp', async (route) => {
       await route.fulfill({ status: 200, json: { message: "OTP verified", expires_in: 600 } });
     });

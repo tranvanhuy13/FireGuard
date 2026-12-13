@@ -48,7 +48,7 @@ async function setup(page: Page, role: 'user' | 'admin', failure?: number) {
   return { lists, mutations };
 }
 
-test('[TC_NOTIF_001] user manages owned recipients, adds both channels and sees them after reload', async ({ page }) => {
+test('[TC_NOTIF_001] người dùng quản lý người nhận thuộc sở hữu, thêm cả hai kênh và thấy lại sau khi tải lại trang', async ({ page }) => {
   const state = await setup(page, 'user');
   await page.goto('/dashboard/notifications');
   await expect(page.getByText('Existing Team')).toBeVisible();
@@ -76,7 +76,7 @@ test('[TC_NOTIF_001] user manages owned recipients, adds both channels and sees 
   expect(state.mutations).toEqual(['POST /notifications/accounts', 'POST /notifications/groups']);
 });
 
-test('[TC_NOTIF_002] admin retains management and test controls', async ({ page }) => {
+test('[TC_NOTIF_002] quản trị viên vẫn giữ đầy đủ quyền quản lý và nút kiểm tra', async ({ page }) => {
   await setup(page, 'admin');
   await page.goto('/dashboard/notifications');
   await expect(page.getByText('Existing Team')).toBeVisible();
@@ -85,7 +85,7 @@ test('[TC_NOTIF_002] admin retains management and test controls', async ({ page 
   await expect(page.getByRole('button', { name: /^(Delete|Xóa)$/ })).toBeVisible();
 });
 
-test('[TC_NOTIF_003] recipient HTTP 503 displays an error', async ({ page }) => {
+test('[TC_NOTIF_003] lỗi HTTP 503 khi tải người nhận hiển thị thông báo lỗi', async ({ page }) => {
   await setup(page, 'user', 503);
   await page.goto('/dashboard/notifications');
   await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toBeVisible();

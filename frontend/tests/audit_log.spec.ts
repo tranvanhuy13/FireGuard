@@ -56,7 +56,7 @@ async function setupAuditApi(page: Page) {
 }
 
 test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
-  test('[TC_AUD_001] AUD_01: Admin truy cập /dashboard/audit-log hiển thị bảng nhật ký và lọc theo hành động hoạt động đúng', async ({ page }) => {
+  test('[TC_AUD_001] Admin truy cập /dashboard/audit-log hiển thị bảng nhật ký và lọc theo hành động hoạt động đúng', async ({ page }) => {
     const { recordedQueries } = await setupAuditApi(page);
     await page.goto('/dashboard/audit-log');
     await expect(page).toHaveURL(/.*\/dashboard\/audit-log/);
@@ -85,7 +85,7 @@ test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
     await expect(dateInputs.nth(1)).toHaveValue('2026-12-03');
   });
 
-  test('[TC_AUD_002] AUD_02: Bảng nhật ký hỗ trợ sắp xếp các cột khi click vào tiêu đề cột và đảo thứ tự dữ liệu', async ({ page }) => {
+  test('[TC_AUD_002] Bảng nhật ký hỗ trợ sắp xếp các cột khi click vào tiêu đề cột và đảo thứ tự dữ liệu', async ({ page }) => {
     const { recordedQueries } = await setupAuditApi(page);
     await page.goto('/dashboard/audit-log');
     const firstHeader = page.locator('table thead th').first();
@@ -97,7 +97,7 @@ test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
     expect(recordedQueries.some(q => q.sort === 'timestamp' && q.direction === 'asc')).toBe(true);
   });
 
-  test('[TC_AUD_003] AUD_03: Điều khiển phân trang (Pagination) chuyển trang Next/Previous và đổi số dòng hiển thị (10 -> 25)', async ({ page }) => {
+  test('[TC_AUD_003] Điều khiển phân trang (Pagination) chuyển trang Next/Previous và đổi số dòng hiển thị (10 -> 25)', async ({ page }) => {
     await enableRealMode(page);
     const admin = { id: 1, username: 'audit_admin', email: 'admin@example.com', role: 'admin', is_active: true };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -145,7 +145,7 @@ test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
     await expect(page.getByText('operator-25', { exact: true })).toBeVisible();
   });
 
-  test('[TC_AUD_004] AUD_04: Bảng nhật ký hiển thị đúng 4 cột đều nhau (w-1/4) và không còn dòng mở rộng chi tiết', async ({ page }) => {
+  test('[TC_AUD_004] Bảng nhật ký hiển thị đúng 4 cột đều nhau (w-1/4) và không còn dòng mở rộng chi tiết', async ({ page }) => {
     await setupAuditApi(page);
     await page.goto('/dashboard/audit-log');
     const tableHeaders = page.locator('table thead th');
@@ -155,7 +155,7 @@ test.describe('Nhật ký Kiểm toán Hệ thống (Audit Log Page)', () => {
     }
   });
 
-  test('[TC_AUD_005] AUD_05: Hiển thị trạng thái lỗi và nút Thử lại (Retry) khi API /audit-log gặp sự cố 500', async ({ page }) => {
+  test('[TC_AUD_005] Hiển thị trạng thái lỗi và nút Thử lại (Retry) khi API /audit-log gặp sự cố 500', async ({ page }) => {
     await enableRealMode(page);
     const admin = { id: 1, username: 'audit_admin', email: 'admin@example.com', role: 'admin', is_active: true };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 
-test('[TC_CAM_019] camera names render as plain text in grid and table, including long names', async ({ page }) => {
+test('[TC_CAM_019] tên camera hiển thị dưới dạng văn bản thuần ở cả dạng lưới và bảng, kể cả tên dài', async ({ page }) => {
   const name = '<script>window.cameraNameExecuted=true</script>';
   const longName = 'A'.repeat(255);
   await page.addInitScript(() => {
@@ -30,7 +30,7 @@ test('[TC_CAM_019] camera names render as plain text in grid and table, includin
   );
 });
 
-test('[TC_RST_019] reloading reset step two requires OTP again without persisting the OTP', async ({ page }) => {
+test('[TC_RST_019] tải lại trang ở bước 2 đặt lại mật khẩu yêu cầu nhập lại OTP và không lưu OTP', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('resetEmail', 'reset@example.com'));
   let verified = 0;
   await page.route(/.*(18080|:8000)\/.*/, route => {

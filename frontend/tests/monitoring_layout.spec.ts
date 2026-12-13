@@ -57,7 +57,7 @@ async function drag(page: Page, handle: Locator, dx: number, dy: number) {
   await page.mouse.up();
 }
 
-test('[TC_CAM_014] user can toggle cameras in every layout without auto-activation', async ({ page }) => {
+test('[TC_CAM_014] người dùng có thể bật/tắt camera ở mọi bố cục mà không tự kích hoạt ngoài ý muốn', async ({ page }) => {
   const api = await mockDashboard(page, 'user');
   const wall = page.getByTestId('live-camera-panel');
   for (const count of [4, 9, 16, 25]) {
@@ -90,7 +90,7 @@ test('[TC_CAM_014] user can toggle cameras in every layout without auto-activati
   await expect(power).not.toBeChecked();
 });
 
-test('[TC_CAM_015] user sees and operates camera power in grid and table management views', async ({ page }) => {
+test('[TC_CAM_015] người dùng thấy và thao tác nút nguồn camera ở cả dạng lưới và dạng bảng', async ({ page }) => {
   const api = await mockDashboard(page, 'user');
   await page.goto('/dashboard/cameras');
   const power = page.getByRole('switch', { name: 'Camera power: Camera 1', exact: true });
@@ -106,7 +106,7 @@ test('[TC_CAM_015] user sees and operates camera power in grid and table managem
   expect(api.toggles).toEqual([true, false]);
 });
 
-test('[TC_CAM_016] splitters expand the camera area, support keyboard and preserve the stream', async ({ page }) => {
+test('[TC_CAM_016] thanh kéo giãn mở rộng vùng camera, hỗ trợ bàn phím và giữ nguyên luồng phát', async ({ page }) => {
   const api = await mockDashboard(page, 'user', true);
   const camera = page.getByTestId('live-camera-panel');
   const image = page.locator('#cam-container-1 img');
@@ -144,7 +144,7 @@ test('[TC_CAM_016] splitters expand the camera area, support keyboard and preser
   await page.screenshot({ path: 'test-results/monitoring-layout.png' });
 });
 
-test('[TC_CAM_017] mobile keeps navigation and camera controls reachable without horizontal overflow', async ({ page }) => {
+test('[TC_CAM_017] giao diện di động giữ điều hướng và nút camera dễ thao tác mà không bị tràn ngang', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockDashboard(page, 'user');
   await page.getByRole('button', { name: 'Close navigation' }).click();

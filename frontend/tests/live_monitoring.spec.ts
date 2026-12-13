@@ -12,8 +12,8 @@ async function session(page: Page) {
   }, actor);
 }
 
-test.describe('real monitoring', () => {
-  test('[TC_CAM_012] real HLS uses backend AI feed, hides live clock on image error and stale capture', async ({ page }) => {
+test.describe('Giám sát trực tiếp (Real Monitoring)', () => {
+  test('[TC_CAM_012] HLS thật dùng luồng AI từ backend, ẩn đồng hồ live khi ảnh lỗi hoặc frame cũ', async ({ page }) => {
     await session(page);
     let imageWorks = false;
     let fresh = true;
@@ -54,7 +54,7 @@ test.describe('real monitoring', () => {
     await expect(tile.locator('[title^="Viewer system time"]')).toBeVisible();
   });
 
-  test('[TC_CAM_013] camera editor sends the chosen source and keeps the dialog open on rejection', async ({ page }) => {
+  test('[TC_CAM_013] trình chỉnh sửa camera gửi đúng nguồn đã chọn và giữ nguyên dialog khi bị từ chối', async ({ page }) => {
     await session(page);
     let submitted: unknown;
     await page.route(/.*(18080|:8000)\/.*/, async route => {
@@ -78,7 +78,7 @@ test.describe('real monitoring', () => {
     await expect(page.getByText('Connection successful', { exact: true })).toHaveCount(0);
   });
 
-  test('[TC_DET_001] detection socket reconnects after a policy close with an unchanged token', async ({ page }) => {
+  test('[TC_DET_001] socket nhận diện tự kết nối lại sau khi đóng theo policy với token không đổi', async ({ page }) => {
     await session(page);
     let connections = 0;
     await page.route(/.*(18080|:8000)\/.*/, route => {

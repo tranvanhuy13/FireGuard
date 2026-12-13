@@ -41,8 +41,8 @@ async function assertSessionClearedAndRedirected(page: Page, expectedRedirectPat
   expect(stored.userProfile).toBeNull();
 }
 
-test.describe('Mid-session HTTP 401 Expiry (after page render)', () => {
-  test('[TC_LOGIN_024] clears session and redirects to /login when polling returns 401 on /dashboard', async ({ page }) => {
+test.describe('Hết hạn HTTP 401 giữa phiên (sau khi trang đã render)', () => {
+  test('[TC_LOGIN_024] xóa phiên và chuyển hướng về /login khi polling trả về 401 trên /dashboard', async ({ page }) => {
     let expireApi = false;
     await seedSessionOnce(page, 'seeded_active_dashboard_once', 'Bearer active-session-token');
 
@@ -103,9 +103,9 @@ test.describe('Mid-session HTTP 401 Expiry (after page render)', () => {
   });
 });
 
-test.describe('Initial-load HTTP 401 Expiry & /auth/callback Redirects', () => {
+test.describe('Hết hạn HTTP 401 lúc tải trang & điều hướng /auth/callback', () => {
 
-  test('[TC_LOGIN_025] /auth/callback redirects to /login when /users/me fails with 401', async ({ page }) => {
+  test('[TC_LOGIN_025] /auth/callback chuyển hướng về /login khi /users/me trả về lỗi 401', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.removeItem('force_mock');
       if (!sessionStorage.getItem('seeded_expired_cb_once')) {
@@ -142,7 +142,7 @@ test.describe('Initial-load HTTP 401 Expiry & /auth/callback Redirects', () => {
     expect(remainingAuth).toBeNull();
   });
 
-  test('[TC_LOGIN_026] /auth/callback redirects to /login without calling /users/me when no session exists', async ({ page }) => {
+  test('[TC_LOGIN_026] /auth/callback chuyển hướng về /login mà không gọi /users/me khi chưa có phiên', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.removeItem('force_mock');
       sessionStorage.clear();
@@ -159,7 +159,7 @@ test.describe('Initial-load HTTP 401 Expiry & /auth/callback Redirects', () => {
     expect(meRequests).toBe(0);
   });
 
-  test('[TC_LOGIN_027] /auth/callback redirects to /dashboard when /users/me succeeds', async ({ page }) => {
+  test('[TC_LOGIN_027] /auth/callback chuyển hướng về /dashboard khi /users/me thành công', async ({ page }) => {
     const actor = { id: 1, username: 'cb_user', email: 'cb@gmail.com', role: 'user', is_active: true };
     await page.addInitScript(profile => {
       localStorage.removeItem('force_mock');

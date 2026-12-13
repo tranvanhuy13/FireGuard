@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
 for (const language of ['en', 'vi'] as const) {
-  test(`admin confirms account deletion, preserves row on failure and retries (${language})`, async ({ page }) => {
+  test(`[TC_USR_008] admin xác nhận xóa tài khoản, giữ nguyên dòng khi lỗi và thử lại (${language})`, async ({ page }) => {
     const actor = { id: 1, username: 'admin', email: 'admin@example.com', role: 'admin', is_active: true };
     let users = [
       { id: '1', username: 'admin', name: 'Administrator', role: 'admin', status: 'active' },

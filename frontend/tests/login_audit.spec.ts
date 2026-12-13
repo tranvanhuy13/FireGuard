@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
 for (const language of ['vi', 'en'] as const) {
-  test(`login action is translated in table, filter and CSV (${language})`, async ({ page }) => {
+  test(`[TC_AUD_016] hành động đăng nhập được dịch đúng trong bảng, bộ lọc và CSV (${language})`, async ({ page }) => {
     await page.addInitScript(lang => {
       localStorage.setItem('language', lang);
       sessionStorage.setItem('auth_header', 'Bearer offline-session');

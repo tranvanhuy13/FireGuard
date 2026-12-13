@@ -107,7 +107,7 @@ async function setupProfileApi(
 }
 
 test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (Profile Page)', () => {
-  test('[TC_PRO_001] PRO_01: Truy cập /dashboard/profile hiển thị thông tin người dùng và vai trò', async ({ page }) => {
+  test('[TC_PRO_001] Truy cập /dashboard/profile hiển thị thông tin người dùng và vai trò', async ({ page }) => {
     await setupProfileApi(page);
     await page.goto('/dashboard/profile');
     await expect(page).toHaveURL(/.*\/dashboard\/profile/);
@@ -117,7 +117,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     await expect(usernameField).toBeVisible();
   });
 
-  test('[TC_PRO_002] PRO_03: Nhập sai số điện thoại hiển thị thông báo lỗi, sửa đúng gửi PUT /users/me và lưu thành công', async ({ page }) => {
+  test('[TC_PRO_002] Nhập sai số điện thoại hiển thị thông báo lỗi, sửa đúng gửi PUT /users/me và lưu thành công', async ({ page }) => {
     const { profileUpdateBodies } = await setupProfileApi(page);
     await page.goto('/dashboard/profile');
     await expect(page).toHaveURL(/.*\/dashboard\/profile/);
@@ -148,7 +148,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     expect(profileUpdateBodies[0].phone).toBe('0912345678');
   });
 
-  test('[TC_PRO_003] PRO_04: Phân tích giá trị biên (BVA) độ dài số điện thoại (8 số: lỗi, 9-11 số: hợp lệ, 12 số: lỗi)', async ({ page }) => {
+  test('[TC_PRO_003] Phân tích giá trị biên (BVA) độ dài số điện thoại (8 số: lỗi, 9-11 số: hợp lệ, 12 số: lỗi)', async ({ page }) => {
     await setupProfileApi(page);
     await page.goto('/dashboard/profile');
     const phoneInput = page.locator('input[type="tel"]');
@@ -175,7 +175,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     await expect(phoneError).toBeVisible();
   });
 
-  test('[TC_PRO_004] PRO_05: XSS & Ký tự đặc biệt trong ô số điện thoại bị chặn bởi validation', async ({ page }) => {
+  test('[TC_PRO_004] XSS & Ký tự đặc biệt trong ô số điện thoại bị chặn bởi validation', async ({ page }) => {
     await setupProfileApi(page);
     await page.goto('/dashboard/profile');
     const phoneInput = page.locator('input[type="tel"]');
@@ -190,7 +190,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     await expect(phoneError).toBeVisible();
   });
 
-  test('[TC_PRO_005] PRO_06: Đổi mật khẩu trên trang Profile: chặn mật khẩu trùng mật khẩu cũ, xác nhận không khớp, và gửi API đổi thành công', async ({ page }) => {
+  test('[TC_PRO_005] Đổi mật khẩu trên trang Profile: chặn mật khẩu trùng mật khẩu cũ, xác nhận không khớp, và gửi API đổi thành công', async ({ page }) => {
     const { passwordBodies } = await setupProfileApi(page);
     await page.goto('/dashboard/profile');
     const passwordInputs = page.locator('form').nth(1).locator('input[type="password"]');
@@ -224,7 +224,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     ]);
   });
 
-  test('[TC_PRO_006] PRO_07: Kiểm tra validation tải ảnh đại diện (chặn file không phải ảnh) và chuyển đổi giao diện Sáng / Tối', async ({ page }) => {
+  test('[TC_PRO_006] Kiểm tra validation tải ảnh đại diện (chặn file không phải ảnh) và chuyển đổi giao diện Sáng / Tối', async ({ page }) => {
     await setupProfileApi(page);
     await page.goto('/dashboard/profile');
 
@@ -247,7 +247,7 @@ test.describe('Hồ sơ Người dùng & Dọn dẹp Tài khoản Liên kết (P
     await expect(page.locator('html')).not.toHaveClass(/dark/);
   });
 
-  test('[TC_PRO_020] PRO_09: Hiển thị thông báo lỗi trên giao diện khi API PUT /users/me trả về HTTP 500', async ({ page }) => {
+  test('[TC_PRO_020] Hiển thị thông báo lỗi trên giao diện khi API PUT /users/me trả về HTTP 500', async ({ page }) => {
     await setupProfileApi(page, { failProfileSave: true });
     await page.goto('/dashboard/profile');
 
@@ -264,7 +264,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 test.describe('Hồ sơ Người dùng — Real Backend E2E (không bật mock)', () => {
   test.skip(!hasRealUserCredentials, 'Set E2E_USERNAME and E2E_PASSWORD (with local BACKEND_URL) to run real-backend profile test');
-  test('[TC_PRO_007] PRO_08: Đăng nhập thật và đổi mật khẩu với mật khẩu hiện tại sai nhận lỗi thật từ backend', async ({ page }) => {
+  test('[TC_PRO_007] Đăng nhập thật và đổi mật khẩu với mật khẩu hiện tại sai nhận lỗi thật từ backend', async ({ page }) => {
     await enableRealMode(page);
     await loginUI(page, REAL_USER.username, REAL_USER.password);
     await page.waitForURL(/.*\/dashboard/, { timeout: 15000 });
