@@ -1,6 +1,7 @@
 /* eslint-disable */
 "use client";
 import EvidenceImage from "@/components/EvidenceImage";
+import { formatDateTime } from '@/lib/datetime';
 
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
@@ -107,7 +108,7 @@ const HistoryModal = ({ isOpen, onClose }: HistoryModalProps) => {
                           className={`transition-colors cursor-pointer group ${selectedSnapshot === event.snapshot_path ? 'bg-sky-50 dark:bg-sky-950/40' : 'hover:bg-gray-50 dark:hover:bg-slate-800/50'}`}
                           onClick={() => setSelectedSnapshot(event.snapshot_path)}
                        >
-                         <td className="px-4 py-3 font-mono text-gray-700 dark:text-slate-200">{event.timestamp}</td>
+                         <td className="px-4 py-3 font-mono text-gray-700 dark:text-slate-200">{formatDateTime(event.timestamp)}</td>
                          <td className="px-4 py-3">
                            <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${
                              event.type === 'fire' 

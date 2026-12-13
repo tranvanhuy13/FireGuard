@@ -342,6 +342,13 @@ export const en = {
     markFalseAlarm: "Mark False Alarm",
   },
   stats: {
+    source: "Statistics source",
+    allSources: "Cameras and videos",
+    cameraSource: "Cameras",
+    videoSource: "Videos",
+    loading: "Loading statistics…",
+    noDataInRange: "No events in the selected period",
+
     weeklyActivity: "Activity over last 7/30 days",
     all: "All",
       noData: "No statistical data yet",

@@ -64,6 +64,16 @@ Existing user management supports role/status updates and public signup; no admi
 user-create or user-delete route exists. These tests do not add those capabilities,
 contact real cameras, send bot/email messages or write the runtime MySQL database.
 
+
+## Dashboard statistics regression
+
+From backend run `python -m pytest tests/unit/test_event_stats.py tests/unit/test_routes_rbac_settings_cameras.py tests/unit/test_private_evidence.py tests/unit/test_event_history.py -q`.
+The statistics suite freezes the date and uses disposable SQLite to cover exact
+7/30-day calendar boundaries, zero days, actual fire/smoke totals, source filters,
+owner isolation, future exclusion, validation/auth and today totals above 50.
+Existing camera-only statistics behavior remains the API default.
+
+
 ## Backend offline suite
 
 From `backend/`, install `python -m pip install -r requirements-test.txt` in a
@@ -212,3 +222,12 @@ runtime/model paths are unchanged.
 Offline backend checks: `python -m pytest tests/unit/test_api_sessions.py tests/unit/test_audit_pagination.py tests/unit/test_auth_timing.py tests/unit/test_admin_profile.py tests/unit/test_event_history.py tests/unit/test_notification_permissions.py tests/unit/test_api_security_registration.py -q`.
 Frontend transport checks: `node --test tests/list_performance.unit.cjs tests/api_client.unit.cjs`.
 `tests/list_performance.spec.ts` exercises the actual History/Audit pages with all API requests intercepted at `http://127.0.0.1:18080`. Start an isolated frontend with that API origin and all mock flags false, then run Playwright with `BASE_URL` pointing at the frontend and optionally `PLAYWRIGHT_CHANNEL=chrome`. It checks debounced searches, cached history page navigation, server audit pagination and complete filtered CSV export. It does not contact MySQL or send bot messages.
+
+
+History/Audit search regressions in `test_event_history.py` and
+`test_audit_pagination.py` cover trimmed, case/accent-insensitive terms,
+Vietnamese history type/status labels, literal SQL wildcards and export watermarks.
+Production search applies `utf8mb4_unicode_ci` to search expressions only; stored
+values and equality filters retain their existing collation. Offline SQLite tests
+use a Unicode folding function; MySQL collation behavior still requires an
+integration check on a disposable MySQL database.

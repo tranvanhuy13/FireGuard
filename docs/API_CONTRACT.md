@@ -268,17 +268,20 @@ Bảng đối chiếu quyền hạn chi tiết giữa 2 vai trò người dùng 
 
 #### 1.5.2. Thống kê theo ngày (Stats)
 - **Method:** `GET`
-- **Path:** `/stats`
-- **Auth:** Basic Auth
-- **Response mẫu:**
+- **Path:** `/stats?timeframe=month&source=all`
+- **Auth:** Bearer session; Basic tương thích cho client cũ. Dữ liệu giới hạn theo tài khoản.
+- **Query:** `timeframe=week|month` (mặc định `week`), `source=camera|video|all` (mặc định `camera`). Giá trị không hợp lệ trả 422.
+- Dashboard mặc định chọn `all`. Trả đúng 7/30 ngày lịch gồm hôm nay, bổ sung ngày không có sự kiện bằng 0. Dùng ngày theo timestamp local của server đang lưu; không đổi dữ liệu cũ.
+- `fireCount` và `smokeCount` là số lượng thực tế theo loại. `today_count` không bị giới hạn bởi 50 cảnh báo gần nhất.
+- **Response mẫu (rút gọn danh sách ngày):**
   ```json
   {
     "stats": [
-      {
-        "date": "2026-10-14",
-        "count": 5
-      }
-    ]
+      {"date": "2026-12-12", "count": 5, "fireCount": 3, "smokeCount": 2}
+    ],
+    "today_count": 5,
+    "source": "all",
+    "timeframe": "month"
   }
   ```
 

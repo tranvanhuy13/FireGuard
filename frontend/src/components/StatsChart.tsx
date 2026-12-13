@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { API_URL } from "../config";
+import { startPolling, type LoadState } from "@/lib/dashboardConnection";
 import { authFetch } from "../lib/api/authFetch";
 import {
   XAxis,
@@ -17,9 +18,9 @@ import {
 
 interface Stat {
   date: string;
-  count?: number;
-  fireCount?: number;
-  smokeCount?: number;
+  count: number;
+  fireCount: number;
+  smokeCount: number;
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -44,40 +45,45 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-const StatsChart = () => {
+export type StatsSource = "all" | "camera" | "video";
+
+const StatsChart = ({ onTodayCount }: { onTodayCount?: (count: number | null, source: StatsSource) => void }) => {
   const { t } = useLanguage();
   const [data, setData] = useState<Stat[]>([]);
   const [timeframe, setTimeframe] = useState<"week" | "month">("week");
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await authFetch(`${API_URL}/stats?timeframe=${timeframe}`);
-        if (res.ok) {
-          const json = await res.json();
-          // Map mock data structure to have fire and smoke counts if they don't exist
-          const mappedData = json.stats.map((s: Stat) => ({
-            ...s,
-            fireCount:
-              s.fireCount !== undefined
-                ? s.fireCount
-                : Math.floor((s.count || 0) * 0.4),
-            smokeCount:
-              s.smokeCount !== undefined
-                ? s.smokeCount
-                : Math.floor((s.count || 0) * 0.6),
-          }));
-          setData(mappedData);
-        }
-      } catch (error) {
-        console.error("Failed to fetch stats", error);
-      }
-    };
+  const [source, setSource] = useState<StatsSource>("all");
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
 
-    fetchStats();
-    const interval = setInterval(fetchStats, 30000);
-    return () => clearInterval(interval);
-  }, [timeframe]);
+  useEffect(() => {
+    const polling = startPolling<{ stats: Stat[]; today_count: number }>({
+      url: `${API_URL}/stats?timeframe=${timeframe}&source=${source}`,
+      interval: 30000,
+      request: authFetch,
+      onState: state => {
+        setLoadState(state);
+        if (state !== "ready") onTodayCount?.(null, source);
+      },
+      onData: json => {
+        if (!Array.isArray(json.stats) || (!Number.isInteger(json.today_count) || json.today_count < 0) ||
+            json.stats.some(row => typeof row.date !== "string" ||
+              ![row.count, row.fireCount, row.smokeCount].every(value => Number.isInteger(value) && value >= 0))) {
+          throw new Error("Invalid statistics response");
+        }
+        setData(json.stats);
+        onTodayCount?.(json.today_count, source);
+      },
+    });
+    const recover = () => { if (!document.hidden) polling.retry(); };
+    window.addEventListener("online", recover);
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      polling.dispose();
+      window.removeEventListener("online", recover);
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [timeframe, source, reloadKey, onTodayCount]);
 
   return (
     <div className="@container w-full h-full">
@@ -85,9 +91,9 @@ const StatsChart = () => {
       <div className="flex flex-wrap @[650px]:flex-nowrap @[650px]:items-center items-start justify-between mb-1 gap-x-2 gap-y-1 min-w-0">
         <h3
           className="text-navy-900 text-sm font-bold truncate min-w-0 @[480px]:shrink @[650px]:shrink"
-          title={t.stats.weeklyActivity}
+          title={timeframe === "week" ? t.stats.days7 : t.stats.days30}
         >
-          {t.stats.weeklyActivity}
+          {timeframe === "week" ? t.stats.days7 : t.stats.days30}
         </h3>
         <div className="flex items-center gap-x-2 text-[11px] shrink-0 text-slate-700 @max-[480px]:hidden order-last @[650px]:order-none">
           <span className="flex items-center gap-1 shrink-0">
@@ -99,25 +105,37 @@ const StatsChart = () => {
             <span>{t.alerts.smokeDetected}</span>
           </span>
         </div>
+        <select aria-label={t.stats.source} value={source}
+          onChange={event => { setLoadState("loading"); onTodayCount?.(null, event.target.value as StatsSource); setSource(event.target.value as StatsSource); }}
+          className="max-w-full min-w-0 rounded-lg border border-slate-200 bg-white p-1 text-[11px] text-slate-700">
+          <option value="all">{t.stats.allSources}</option>
+          <option value="camera">{t.stats.cameraSource}</option>
+          <option value="video">{t.stats.videoSource}</option>
+        </select>
         <div className="flex gap-1 bg-gray-100 p-0.5 rounded-lg shrink-0 min-w-0 max-w-full">
           <button
             className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors truncate min-w-0 ${timeframe === "week" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
             title={t.stats.days7}
-            onClick={() => setTimeframe("week")}
+            onClick={() => { if (timeframe !== "week") { setLoadState("loading"); onTodayCount?.(null, source); setTimeframe("week"); } }}
           >
             {t.stats.days7}
           </button>
           <button
             className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors truncate min-w-0 ${timeframe === "month" ? "bg-white text-navy-900 shadow-sm" : "text-gray-500 hover:text-navy-900"}`}
             title={t.stats.days30}
-            onClick={() => setTimeframe("month")}
+            onClick={() => { if (timeframe !== "month") { setLoadState("loading"); onTodayCount?.(null, source); setTimeframe("month"); } }}
           >
             {t.stats.days30}
           </button>
         </div>
       </div>
 
-      {data.length === 0 ? (
+      {loadState !== "ready" ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-sm text-slate-500" role="status">
+          <span>{loadState === "loading" ? t.stats.loading : t.review.requestFailed}</span>
+          {loadState !== "loading" && <button className="text-sky-600 underline" onClick={() => setReloadKey(key => key + 1)}>{t.auditLog.errors.retry}</button>}
+        </div>
+      ) : data.every(row => row.count === 0) ? (
         <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-3">
           <div className="w-16 h-16 bg-sky-50 rounded-full flex items-center justify-center">
             <svg
@@ -138,7 +156,7 @@ const StatsChart = () => {
               <path d="M8 17v-3" />
             </svg>
           </div>
-          <span className="text-sm font-medium">{t.stats.noData}</span>
+          <span className="text-sm font-medium">{t.stats.noDataInRange}</span>
         </div>
       ) : (
         <div className="flex-1 min-h-0 w-full">
@@ -169,7 +187,7 @@ const StatsChart = () => {
                 tickLine={false}
                 tickFormatter={(value) => value.split("-").slice(1).join("/")}
               />
-              <YAxis
+              <YAxis allowDecimals={false}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
@@ -181,6 +199,7 @@ const StatsChart = () => {
                 name={t.alerts.fireDetected || "Fire"}
                 stroke="#ef4444"
                 strokeWidth={2}
+                dot={{ r: 2 }}
                 fillOpacity={1}
                 fill="url(#colorFire)"
               />
@@ -190,6 +209,7 @@ const StatsChart = () => {
                 name={t.alerts.smokeDetected || "Smoke"}
                 stroke="#f59e0b"
                 strokeWidth={2}
+                dot={{ r: 2 }}
                 fillOpacity={1}
                 fill="url(#colorSmoke)"
               />

@@ -715,7 +715,17 @@ export const setupMockService = () => {
           return new Response(JSON.stringify({ auditLogs: data.auditLogs }), { status: 200 });
       }
 
-      if (url.includes('/stats')) { const tf = url.includes('timeframe=month') ? 30 : 7; const stats = Array.from({ length: tf }).map((_, i) => { const date = new Date(Date.now() - (tf - 1 - i) * 86400000); return { date: date.toISOString().split('T')[0], count: Math.floor(Math.random() * 20), fireCount: Math.floor(Math.random() * 10), smokeCount: Math.floor(Math.random() * 15) }; }); return new Response(JSON.stringify({ stats }), { status: 200 }); }
+      if (url.includes('/stats')) {
+        const tf = url.includes('timeframe=month') ? 30 : 7;
+        const stats = Array.from({ length: tf }, (_, i) => {
+          const date = new Date(); date.setDate(date.getDate() - (tf - 1 - i));
+          const fireCount = Math.floor(Math.random() * 10);
+          const smokeCount = Math.floor(Math.random() * 15);
+          return { date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+            count: fireCount + smokeCount, fireCount, smokeCount };
+        });
+        return new Response(JSON.stringify({ stats, today_count: stats.at(-1)?.count ?? 0 }), { status: 200 });
+      }
 
       if (url.includes('/settings')) {
           if (init?.method === 'PUT') {

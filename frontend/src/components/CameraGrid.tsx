@@ -6,6 +6,7 @@ import { startPolling } from "../lib/dashboardConnection";
 import { authFetch } from "../lib/api/authFetch";
 import { useLanguage } from "../context/LanguageContext";
 import { API_URL } from "../config";
+import { formatDateTime } from '../lib/datetime';
 import VideoAnalysisModal from "./VideoAnalysisModal";
 import CameraDetectionStatus, { useCameraDetections } from "./CameraDetectionStatus";
 import { useAuth } from "../context/AuthContext";
@@ -176,7 +177,7 @@ const CameraGrid = ({ cameraData, onRefresh, onStreamFailures, cameraLoadState }
 
   // One shared clock for every tile's timestamp.
   useEffect(() => {
-    const tick = () => { setNow(new Date().toLocaleString(language === "vi" ? "vi-VN" : "en-US")); setNowMs(Date.now()); };
+    const tick = () => { setNow(formatDateTime(new Date())); setNowMs(Date.now()); };
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);

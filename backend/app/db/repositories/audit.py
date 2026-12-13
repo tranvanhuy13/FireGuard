@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from app.auth.database import get_connection
+from .search import search_predicate
 
 
 def search_audit(limit=25, offset=0, *, search="", action="", date_from="", date_to="",
@@ -19,11 +20,12 @@ def search_audit(limit=25, offset=0, *, search="", action="", date_from="", date
     if action:
         clauses.append("action = ?")
         args.append(action)
-    if search:
-        pattern = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-        clauses.append("(" + " OR ".join(f"{col} LIKE ? ESCAPE '!'" for col in ("username", "action", "target", "detail")) + ")")
-        args.extend([pattern] * 4)
+    search = search.strip()
     with get_connection() as conn:
+        if search:
+            predicate, parameters = search_predicate(conn, ("username", "action", "target", "detail"), search)
+            clauses.append(predicate)
+            args.extend(parameters)
         watermark = max_id if max_id is not None else conn.execute("SELECT MAX(id) FROM audit_log").fetchone()[0] or 0
         clauses.append("id <= ?")
         args.append(watermark)

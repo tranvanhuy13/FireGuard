@@ -77,3 +77,16 @@ def test_history_empty_table_wildcard_escaping_and_invalid_sort(event_database):
     # Empty result watermark boundary (max_id = 0 when no matching rows and max_id not provided)
     none_found = database.search_events(owner_user_id=9999)
     assert none_found == {"events": [], "total": 0, "max_id": 0}
+
+
+def test_history_search_normalizes_text_and_matches_localized_labels(event_database):
+    database.add_event("smoke", .8, camera_name="Cổng ĐÔNG", owner_user_id=1)
+    assert database.search_events(search="  cONG dong  ")["total"] == 1
+    for term in (" Cháy ", "CHAY", "fire", "Mới", "new"):
+        assert database.search_events(search=term)["total"] >= 65
+    assert database.search_events(search="KHOI")["total"] == 1
+    database.update_event_status(1, "confirmed", "reviewer")
+    assert database.search_events(search=" da xac nhan ")["total"] == 1
+    database.update_event_status(1, "false_alarm", "reviewer")
+    assert database.search_events(search="BÁO ĐỘNG GIẢ")["total"] == 1
+    assert database.search_events(search="   ")["total"] == 66
