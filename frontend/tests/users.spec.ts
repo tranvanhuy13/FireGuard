@@ -57,7 +57,7 @@ async function setupUsersApi(page: Page, options?: { failGetUsers?: boolean }) {
 }
 
 test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users Management Page)', () => {
-  test('[TC_USR_002] USR_01: Admin truy cập /dashboard/users hiển thị danh sách người dùng từ API thật', async ({ page }) => {
+  test('[TC_USR_002] Admin truy cập /dashboard/users hiển thị danh sách người dùng từ API thật', async ({ page }) => {
     await setupUsersApi(page);
     await page.goto('/dashboard/users');
     await expect(page).toHaveURL(/.*\/dashboard\/users/);
@@ -73,7 +73,7 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
     await expect(roleHeader.first()).toBeVisible();
   });
 
-  test('[TC_USR_003] USR_03: Nút chuyển đổi trạng thái Hoạt động / Khóa tài khoản (Active/Blocked) và bảo vệ dòng tài khoản (You)', async ({ page }) => {
+  test('[TC_USR_003] Nút chuyển đổi trạng thái Hoạt động / Khóa tài khoản (Active/Blocked) và bảo vệ dòng tài khoản (You)', async ({ page }) => {
     await setupUsersApi(page);
     await page.goto('/dashboard/users');
     const statusBadges = page.locator('table [data-status="active"], table [data-status="blocked"]');
@@ -86,7 +86,7 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
     await expect(selfRow.locator('button').nth(1)).toBeDisabled();
   });
 
-  test('[TC_USR_004] USR_04: Admin thay đổi vai trò (Role), khóa tài khoản khác và hiển thị lỗi khi API trả về 409 Conflict', async ({ page }) => {
+  test('[TC_USR_004] Admin thay đổi vai trò (Role), khóa tài khoản khác và hiển thị lỗi khi API trả về 409 Conflict', async ({ page }) => {
     const admin = { id: 1, username: 'admin_boss', email: 'boss@example.com', role: 'admin', is_active: true };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     const usersList = [
@@ -139,7 +139,7 @@ test.describe('Quản trị Người dùng & Phân quyền Tài khoản (Users M
     await expect(page.getByText('Account must verify its email first')).toBeVisible();
   });
 
-  test('[TC_USR_007] USR_05: Hiển thị thông báo lỗi trên giao diện khi GET /users trả về HTTP 500', async ({ page }) => {
+  test('[TC_USR_007] Hiển thị thông báo lỗi trên giao diện khi GET /users trả về HTTP 500', async ({ page }) => {
     await setupUsersApi(page, { failGetUsers: true });
     await page.goto('/dashboard/users');
 

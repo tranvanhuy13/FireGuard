@@ -112,8 +112,8 @@ async function setupMockSession(page: Page, language: 'en' | 'vi' = 'en', role: 
   await page.routeWebSocket('**/ws/**', () => {});
 }
 
-test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)', () => {
-  test('[TC_USR_001] UsersPage renders localized status labels, data-status attributes, and localized role options', async ({ page }) => {
+test.describe('Kiểm thử hồi quy giao diện gần đây (PR #86 - #93 & Audit Log 4 cột)', () => {
+  test('[TC_USR_001] trang UsersPage hiển thị đúng nhãn trạng thái, thuộc tính data-status và tùy chọn vai trò theo ngôn ngữ', async ({ page }) => {
     await setupMockSession(page, 'vi', 'admin');
     await page.goto('/dashboard/users');
 
@@ -126,7 +126,7 @@ test.describe('Recent UI Regressions (PR #86 - #93 & Audit Log 4-column layout)'
     await expect(roleSelect.locator('option[value="user"]')).not.toHaveText('');
   });
 
-  test('[TC_CAM_018] Dashboard CameraGrid and StatsChart adapt to container dimensions (PR #86, #87)', async ({ page }) => {
+  test('[TC_CAM_018] CameraGrid và StatsChart trên Dashboard tự co giãn theo kích thước khung chứa (PR #86, #87)', async ({ page }) => {
     await setupMockSession(page, 'en', 'admin');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/dashboard');

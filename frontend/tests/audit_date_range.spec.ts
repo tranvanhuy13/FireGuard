@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.use({ video: 'off', ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
 
 for (const language of ['vi', 'en'] as const) {
-  test(`audit date range labels, bounds, requests and reset (${language})`, async ({ page }) => {
+  test(`[TC_AUD_015] nhãn khoảng ngày audit, giới hạn ngày, request và đặt lại (${language})`, async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-04T12:00:00'));
     await page.addInitScript(lang => {
       localStorage.setItem('language', lang);

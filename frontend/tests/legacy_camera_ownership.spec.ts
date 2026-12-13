@@ -31,7 +31,7 @@ async function legacySession(page: Page, role: 'user' | 'admin' = 'user') {
   return { assign: () => { owned = true; }, fail: (status: number) => { failure = status; } };
 }
 
-test('[TC_CAM_008] user with no owned cameras gets guidance and working Add actions', async ({ page }) => {
+test('[TC_CAM_008] người dùng chưa có camera được gán nhận được hướng dẫn và nút Thêm camera hoạt động', async ({ page }) => {
   await legacySession(page, 'user');
   await page.goto('/dashboard');
   await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
@@ -44,7 +44,7 @@ test('[TC_CAM_008] user with no owned cameras gets guidance and working Add acti
   await expect(page.getByPlaceholder('Main Gate')).toBeVisible();
 });
 
-test('[TC_CAM_009] legacy user sees power controls after explicit ownership assignment', async ({ page }) => {
+test('[TC_CAM_009] người dùng cũ thấy nút bật/tắt nguồn sau khi được gán quyền sở hữu rõ ràng', async ({ page }) => {
   const state = await legacySession(page);
   await page.goto('/dashboard');
   await expect(page.getByText('No cameras assigned to your account', { exact: true })).toBeVisible();
@@ -62,7 +62,7 @@ test('[TC_CAM_009] legacy user sees power controls after explicit ownership assi
 });
 
 for (const status of [403, 503]) {
-  test(`[${status === 403 ? 'TC_CAM_010' : 'TC_CAM_011'}] camera HTTP ${status} is not shown as an empty account`, async ({ page }) => {
+  test(`[${status === 403 ? 'TC_CAM_010' : 'TC_CAM_011'}] lỗi camera HTTP ${status} không bị hiển thị như tài khoản chưa có camera`, async ({ page }) => {
     const state = await legacySession(page);
     state.fail(status);
     await page.goto('/dashboard');

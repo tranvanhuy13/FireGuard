@@ -43,11 +43,11 @@ test.describe('Kiểm thử lỗi điều hướng và trạng thái đăng nh�
   });
 
   for (const [name, redirect, destination] of [
-    ['internal query', '/dashboard/history?search=https://camera.local:8080/feed#entry', '/dashboard/history?search=https://camera.local:8080/feed#entry'],
-    ['control character', '/\t/evil.example', '/dashboard'],
-    ['normalized authority', '/a/..//evil.example', '/dashboard'],
+    ['truy vấn nội bộ (internal query)', '/dashboard/history?search=https://camera.local:8080/feed#entry', '/dashboard/history?search=https://camera.local:8080/feed#entry'],
+    ['ký tự điều khiển (control character)', '/\t/evil.example', '/dashboard'],
+    ['chuẩn hóa authority (normalized authority)', '/a/..//evil.example', '/dashboard'],
   ]) {
-    test(`redirect validation: ${name}`, async ({ page }) => {
+    test(`[TC_LOGIN_054] kiểm tra hợp lệ redirect: ${name}`, async ({ page }) => {
       await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`);
       await page.fill('#identifier', testAccount.username);
       await page.fill('#password', testAccount.password);

@@ -182,7 +182,7 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await page.routeWebSocket('**/ws/**', () => {});
   }
 
-  test('[TC_NOTIF_004] NOTIF_02: Hiển thị và kích hoạt nút Test cảnh báo thử nghiệm cho người nhận trên giao diện', async ({ page }) => {
+  test('[TC_NOTIF_004] Hiển thị và kích hoạt nút Test cảnh báo thử nghiệm cho người nhận trên giao diện', async ({ page }) => {
     await mockNotificationPage(page, 'admin');
     await page.goto('/dashboard/notifications');
 
@@ -194,7 +194,7 @@ test.describe('Cảnh báo qua Telegram & Zalo (Notification Channels & Settings
     await expect(page.getByRole('status').filter({ hasText: /TEST/i })).toBeVisible();
   });
 
-  test('[TC_NOTIF_006] NOTIF_05: Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
+  test('[TC_NOTIF_006] Masking bảo mật cho Bot Tokens Telegram và Zalo tại /settings', async ({ request }) => {
     const sentinel = 'autotest_secret_token_should_be_masked';
 
     // Case 1: Mixed state (some keys empty, one pre-configured) via real FastAPI app.settings.routes
